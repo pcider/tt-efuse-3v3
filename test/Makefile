@@ -8,6 +8,9 @@ TOPLEVEL_LANG ?= verilog
 SRC_DIR = $(PWD)/../src
 PROJECT_SOURCES = project.v
 
+# behavioural model of the eFuse hard macro (both RTL and gate level)
+VERILOG_SOURCES += $(PWD)/efuse_array_16x3_model.v
+
 ifneq ($(GATES),yes)
 
 # RTL simulation:

@@ -1,27 +1,90 @@
 /*
- * Copyright (c) 2024 Your Name
+ * Copyright (c) 2026 cider
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * eFuse experiment: a 16 word x 3 bit GF180MCU eFuse array (48 bits) from
+ * the open gf180_efuse_compiler, driven straight from the pins.
+ * All array controls come from registers clocked by clk, so they never glitch.
+ *
+ * ui_in[3:0]  word address
+ * ui_in[4]    sel: drive the one-hot word select
+ * ui_in[5]    preset: precharge the sense amps (PRESET_N low)
+ * ui_in[6]    sense: enable the sense amps
+ * ui_in[7]    prog: programming pulse (only when armed)
+ * uio_in[2:0] bits to blow (1 = blow)
+ * uio_in[7:3] arm key, must be 5'b10101 for prog to do anything
+ * uo_out[2:0] raw OUT from the array
+ * uo_out[5:3] OUT captured on each clk edge while sense is high
+ * uo_out[6]   armed
+ * uo_out[7]   a programming pulse is being applied
  */
 
 `default_nettype none
 
-module tt_um_example (
-    input  wire [7:0] ui_in,    // Dedicated inputs
-    output wire [7:0] uo_out,   // Dedicated outputs
-    input  wire [7:0] uio_in,   // IOs: Input path
-    output wire [7:0] uio_out,  // IOs: Output path
-    output wire [7:0] uio_oe,   // IOs: Enable path (active high: 0=input, 1=output)
-    input  wire       ena,      // always 1 when the design is powered, so you can ignore it
-    input  wire       clk,      // clock
-    input  wire       rst_n     // reset_n - low to reset
+module tt_um_efuse_experiment (
+    input  wire [7:0] ui_in,
+    output wire [7:0] uo_out,
+    input  wire [7:0] uio_in,
+    output wire [7:0] uio_out,
+    output wire [7:0] uio_oe,
+    input  wire       ena,
+    input  wire       clk,
+    input  wire       rst_n
 );
 
-  // All output pins must be assigned. If not used, assign to 0.
-  assign uo_out  = ui_in + uio_in;  // Example: ou_out is the sum of ui_in and uio_in
-  assign uio_out = 0;
-  assign uio_oe  = 0;
+  localparam [4:0] ARM_KEY = 5'b10101;
 
-  // List all unused inputs to prevent warnings
-  wire _unused = &{ena, clk, rst_n, 1'b0};
+  wire [3:0] addr = ui_in[3:0];
+  wire sel = ui_in[4];
+  wire preset = ui_in[5];
+  wire sense = ui_in[6];
+  wire prog = ui_in[7];
+  wire [2:0] data = uio_in[2:0];
+  wire armed = uio_in[7:3] == ARM_KEY;
+
+  // programming excludes reading, and needs sel and the key
+  wire prog_ok = prog & armed & sel & ~preset & ~sense;
+
+  reg [15:0] bit_sel;
+  reg [2:0] col_prog_n;
+  reg preset_n;
+  reg sense_r;
+  reg prog_r;
+  reg [2:0] rd;
+
+  wire [2:0] efuse_out;
+
+  always @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      bit_sel <= 16'd0;
+      col_prog_n <= 3'b111;
+      preset_n <= 1'b1;
+      sense_r <= 1'b0;
+      prog_r <= 1'b0;
+      rd <= 3'b000;
+    end else begin
+      bit_sel <= sel ? (16'd1 << addr) : 16'd0;
+      col_prog_n <= prog_ok ? ~data : 3'b111;
+      preset_n <= ~(preset & ~prog);
+      sense_r <= sense & ~prog;
+      prog_r <= prog_ok & (data != 3'b000);
+      if (sense_r)
+        rd <= efuse_out;
+    end
+  end
+
+  efuse_array_16x3 u_efuse (
+      .BIT_SEL(bit_sel),
+      .COL_PROG_N(col_prog_n),
+      .PRESET_N(preset_n),
+      .SENSE(sense_r),
+      .OUT(efuse_out)
+  );
+
+  assign uo_out = {prog_r, armed, rd, efuse_out};
+  assign uio_out = 8'd0;
+  assign uio_oe = 8'd0;
+
+  wire _unused = &{ena, 1'b0};
 
 endmodule
