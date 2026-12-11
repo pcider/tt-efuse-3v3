@@ -390,9 +390,20 @@ async def test_micropython_script(dut):
     async def now_ms():
         return int(get_sim_time('ms'))
 
+    async def deselect():
+        dut.ena.value = 0
+        await Timer(1, unit='us')
+
+    async def select(name):
+        # selecting powers the tile up with random registers: the script must hold rst_n low
+        assert int(dut.rst_n.value) == 0, 'project selected out of reset'
+        dut.ena.value = 1
+        await Timer(1, unit='us')
+
     demoboard.HOOKS.update(
         ui=resume(lambda v: put(dut.ui_in, v)), uio=resume(lambda v: put(dut.uio_in, v)),
-        uo=resume(out), clock=resume(clock), reset=resume(reset), oe=lambda v: None, enable=lambda n: None)
+        uo=resume(out), clock=resume(clock), reset=resume(reset), oe=lambda v: None,
+        disable=resume(deselect), enable=resume(select))
     time.sleep_us = resume(lambda n: sleep(n * 100))
     time.sleep_ms = resume(lambda n: sleep(n * 100_000))
     time.ticks_ms = resume(now_ms)

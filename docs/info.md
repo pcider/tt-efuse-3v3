@@ -1,3 +1,48 @@
+## Selecting this project safely
+
+**Read this before selecting the project on a demo board.** Tiny Tapeout GF180 tiles are
+power-gated: selecting this project powers it up with random register states and
+`ena` = 1, while `rst_n` is whatever the board drives (released, so high, by default).
+Fuse drive is gated only by `ena & rst_n`, so a selection with `rst_n` high lets the
+random registers drive fuses until the first reset. `BIT_SEL` (16 lines) and
+`COL_PROG_N` (9 lines) are plain registers, so several fuses can be driven at once. The
+gating protects only while `rst_n` is held low or the project is unselected.
+
+Always select it in this order:
+
+1. Deselect any project. Set `ui` and `uio` to all zeros: never select this project
+   with fuse-command inputs set.
+2. Hold `rst_n` low.
+3. Select the project.
+4. Start the 10 MHz clock and wait at least 1 ms.
+5. Release `rst_n`.
+
+With the demo board SDK ([tt-micropython-firmware](https://github.com/TinyTapeout/tt-micropython-firmware)),
+as `docs/efuse_experiment.py` does:
+
+```python
+tt = DemoBoard.get()
+tt.shuttle.disable()                # nothing selected
+tt.mode = RPMode.ASIC_RP_CONTROL    # before reset: a mode change releases rst_n
+tt.ui_in.value = 0
+tt.reset_project(True)              # rst_n low
+tt.apply_configs = False            # keep config.ini out of the selection
+tt.shuttle.tt_um_pcider_efuse_variants.enable()
+tt.apply_configs = True
+tt.uio_oe_pico.value = 0xff
+tt.uio_in.value = 0
+tt.clock_project_PWM(10_000_000)
+time.sleep_ms(1)
+tt.reset_project(False)
+```
+
+`enable()` does not hold reset. After selecting, it applies `config.ini`: it can set
+`ui_in`, stop and restart the clock and, the first time a project is loaded, pulse reset
+and leave it released. `apply_configs = False` skips that, so `rst_n` stays low through
+the selection (`rst_n` is its own RP2350 GPIO, apart from the mux control lines). Do not
+make this project the `default_project` in `config.ini`: the board would select it at
+boot before reset is asserted.
+
 ## How it works
 
 ### The question
@@ -49,7 +94,9 @@ through metal. The fuses program straight from the 3.3 V tile supply: there is n
 - Fuse drive is gated with `ena & rst_n`: every BIT_SEL line is ANDed with it and every
   COL_PROG_N line is ORed with its inverse, combinationally. While the project is not
   selected or is in reset, no fuse can see programming current, whatever state the
-  registers power up in.
+  registers power up in. Selecting the tile powers it up with random registers, so this
+  holds only if `rst_n` is already low when it is selected (see Selecting this project
+  safely).
 - A programming sequence blows one bit of one word. Its pulse lasts a counted number of
   clock cycles: `M x 10^E`, then `R` more pulses, each after a gap of `G x 10^E` cycles.
 - Programming needs three things at once: the key `101` on `uio[7:5]`, `A5` in register 3,
@@ -171,8 +218,11 @@ at once.
 
 ### Safety
 
-- **Power-up:** fuse drive is gated with `ena & rst_n` (see Controller), so nothing can
-  be programmed before the project is selected and out of reset.
+- **Power-up:** fuse drive is gated with `ena & rst_n` (see Controller). That protects
+  only while the project is unselected or `rst_n` is held low. Selecting the tile powers
+  it up with random registers, so a selection with `rst_n` high can drive fuses, several
+  at once, until reset. Hold `rst_n` low before selecting (see Selecting this project
+  safely).
 - **Idle inputs before releasing reset.** Set `ui` and `uio` to 0, then release `rst_n`.
   The controller does not latch a command across reset: reset clears the synchronisers,
   the `prog` edge detector and register 3 (disarmed). A `prog` held high through reset is
@@ -188,15 +238,15 @@ at once.
 
 ### Bench procedure
 
-Equipment: the TT demo board (RP2040, tt-micropython-firmware), optionally a scope on
+Equipment: the TT demo board (RP2350, tt-micropython-firmware), optionally a scope on
 `ua[0]` triggered on `uo[7]`, and a current meter on the 3.3 V supply.
 
 1. Give the chip a label and write it on the board or carrier. Note the shuttle
    (TTGF26G), the date, the ambient temperature and the 3.3 V rail measured at the board.
 2. Copy `docs/efuse_experiment.py` to the board.
 3. From the REPL: `import efuse_experiment; efuse_experiment.run('your-label')`.
-   The script selects the project, starts a 10 MHz clock, holds all inputs at 0 through
-   reset, and checks the design id (`E2`).
+   The script deselects any project, sets all inputs to 0, holds reset, selects the
+   project, starts a 10 MHz clock, then releases reset and checks the design id (`E2`).
 4. It reads all 144 bits (all should be 0), then programs words 0 to 13 of every bit,
    one width per word, shortest first. Each fuse gets up to three attempts at its width,
    with a read before and after each; it stops at the first read of 1. Words 14 and 15
@@ -225,7 +275,7 @@ chip,board,design,action,block,nmos_um,pmos_um,bit,word,clk_hz,pulse_ns,pulses,a
 | Column | Meaning |
 |---|---|
 | chip | your label |
-| board | RP2040 unique id of the demo board |
+| board | RP2350 unique id of the demo board |
 | design | design id register, `e2` |
 | action | `blank` (first read), `program`, or `final` (last read) |
 | block, nmos_um, pmos_um | array name and transistor widths |

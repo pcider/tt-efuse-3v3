@@ -1,10 +1,10 @@
-# eFuse experiment runner for the Tiny Tapeout demo board (RP2040, MicroPython, tt-micropython-firmware).
+# eFuse experiment runner for the Tiny Tapeout demo board (RP2350, MicroPython, tt-micropython-firmware).
 # Copy to the board and run it from the REPL:  import efuse_experiment; efuse_experiment.run('chip-label')
 # It programs this chip's fuses: they are one-time programmable, so run it once per chip.
 #
 # Every action writes one CSV row to efuse_<chip>.csv on the board and prints it. Columns, fixed:
 #   chip       label you give (write it on the board/carrier), so results from many chips can be pooled
-#   board      RP2040 unique id of the demo board
+#   board      RP2350 unique id of the demo board
 #   design     design id register (e2 for this design)
 #   action     blank, program or final
 #   block      x1, x1p5, x2, x3 or x5 (select NMOS size in multiples of the stock 30.5 um)
@@ -43,16 +43,26 @@ HEADER = 'chip,board,design,action,block,nmos_um,pmos_um,bit,word,clk_hz,pulse_n
 
 class Tile:
     def __init__(self):
-        self.tt = DemoBoard.get()
-        self.tt.mode = RPMode.ASIC_RP_CONTROL
-        self.tt.shuttle.tt_um_pcider_efuse_variants.enable()
-        self.tt.uio_oe_pico.value = 0xff
-        self.tt.ui_in.value = 0
-        self.tt.uio_in.value = 0
-        self.tt.clock_project_PWM(CLK_HZ)
-        self.tt.reset_project(True)
+        # the tile is power-gated: selecting it powers it up with random registers and ena = 1,
+        # and fuse drive is gated only by ena & rst_n, so it must be selected with rst_n held low.
+        # Deselect first (a mode change releases rst_n), hold reset, and keep enable() from
+        # applying config.ini (its first-load reset toggle ends with reset released)
+        tt = self.tt = DemoBoard.get()
+        tt.shuttle.disable()
+        tt.mode = RPMode.ASIC_RP_CONTROL
+        tt.ui_in.value = 0
+        tt.reset_project(True)
+        keep = tt.apply_configs
+        tt.apply_configs = False
+        try:
+            tt.shuttle.tt_um_pcider_efuse_variants.enable()
+        finally:
+            tt.apply_configs = keep
+        tt.uio_oe_pico.value = 0xff
+        tt.uio_in.value = 0
+        tt.clock_project_PWM(CLK_HZ)
         time.sleep_ms(1)
-        self.tt.reset_project(False)
+        tt.reset_project(False)
         time.sleep_ms(1)
 
     def ui(self, v):

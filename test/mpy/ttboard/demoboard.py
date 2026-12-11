@@ -32,6 +32,9 @@ class Project:
 
 
 class Shuttle:
+    def disable(self):
+        HOOKS['disable']()
+
     def __getattr__(self, name):
         return Project(name)
 
@@ -46,6 +49,7 @@ class DemoBoard:
         self.uo_out = Out()
         self.shuttle = Shuttle()
         self.mode = 0
+        self.apply_configs = True
 
     @classmethod
     def get(cls):
