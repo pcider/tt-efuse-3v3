@@ -32,15 +32,15 @@ MACRO tt_um_pcider_efuse_variants
     END
     PORT
       LAYER Metal4 ;
-        RECT 195.710 3.620 196.710 321.740 ;
+        RECT 195.790 3.620 196.790 321.740 ;
     END
     PORT
       LAYER Metal4 ;
-        RECT 213.950 3.620 216.810 321.740 ;
+        RECT 214.030 3.620 216.890 321.740 ;
     END
     PORT
       LAYER Metal4 ;
-        RECT 229.200 3.620 232.060 321.740 ;
+        RECT 229.200 3.620 232.140 321.740 ;
     END
     PORT
       LAYER Metal4 ;
@@ -48,15 +48,19 @@ MACRO tt_um_pcider_efuse_variants
     END
     PORT
       LAYER Metal4 ;
-        RECT 324.500 3.620 326.100 321.740 ;
+        RECT 329.140 3.620 331.140 321.740 ;
     END
     PORT
       LAYER Metal4 ;
-        RECT 259.700 3.620 262.560 321.740 ;
+        RECT 307.500 3.620 309.100 321.740 ;
     END
     PORT
       LAYER Metal4 ;
-        RECT 244.450 3.620 247.310 321.740 ;
+        RECT 259.700 3.620 262.640 321.740 ;
+    END
+    PORT
+      LAYER Metal4 ;
+        RECT 244.450 3.620 247.390 321.740 ;
     END
     PORT
       LAYER Metal4 ;
@@ -64,7 +68,7 @@ MACRO tt_um_pcider_efuse_variants
     END
     PORT
       LAYER Metal4 ;
-        RECT 198.700 3.620 201.560 321.740 ;
+        RECT 198.780 3.620 201.640 321.740 ;
     END
     PORT
       LAYER Metal4 ;
@@ -100,7 +104,7 @@ MACRO tt_um_pcider_efuse_variants
     END
     PORT
       LAYER Metal4 ;
-        RECT 192.070 3.620 193.070 321.740 ;
+        RECT 192.150 3.620 193.150 321.740 ;
     END
     PORT
       LAYER Metal4 ;
@@ -108,11 +112,15 @@ MACRO tt_um_pcider_efuse_variants
     END
     PORT
       LAYER Metal4 ;
-        RECT 321.200 3.620 322.800 321.740 ;
+        RECT 325.400 3.620 327.000 321.740 ;
     END
     PORT
       LAYER Metal4 ;
-        RECT 292.990 3.620 301.320 321.740 ;
+        RECT 304.200 3.620 305.800 321.740 ;
+    END
+    PORT
+      LAYER Metal4 ;
+        RECT 292.990 3.620 301.400 321.740 ;
     END
     PORT
       LAYER Metal4 ;
@@ -139,6 +147,7 @@ MACRO tt_um_pcider_efuse_variants
   PIN ena
     DIRECTION INPUT ;
     USE SIGNAL ;
+    ANTENNAGATEAREA 0.396000 ;
     PORT
       LAYER Metal4 ;
         RECT 338.370 324.360 338.670 325.360 ;
@@ -153,6 +162,70 @@ MACRO tt_um_pcider_efuse_variants
         RECT 323.810 324.360 324.110 325.360 ;
     END
   END rst_n
+  PIN ua[0]
+    DIRECTION INOUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER Metal4 ;
+        RECT 325.820 0.000 328.820 1.000 ;
+    END
+  END ua[0]
+  PIN ua[1]
+    DIRECTION INOUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER Metal4 ;
+        RECT 282.140 0.000 285.140 1.000 ;
+    END
+  END ua[1]
+  PIN ua[2]
+    DIRECTION INOUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER Metal4 ;
+        RECT 238.460 0.000 241.460 1.000 ;
+    END
+  END ua[2]
+  PIN ua[3]
+    DIRECTION INOUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER Metal4 ;
+        RECT 194.780 0.000 197.780 1.000 ;
+    END
+  END ua[3]
+  PIN ua[4]
+    DIRECTION INOUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER Metal4 ;
+        RECT 151.100 0.000 154.100 1.000 ;
+    END
+  END ua[4]
+  PIN ua[5]
+    DIRECTION INOUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER Metal4 ;
+        RECT 107.420 0.000 110.420 1.000 ;
+    END
+  END ua[5]
+  PIN ua[6]
+    DIRECTION INOUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER Metal4 ;
+        RECT 63.740 0.000 66.740 1.000 ;
+    END
+  END ua[6]
+  PIN ua[7]
+    DIRECTION INOUT ;
+    USE SIGNAL ;
+    PORT
+      LAYER Metal4 ;
+        RECT 20.060 0.000 23.060 1.000 ;
+    END
+  END ua[7]
   PIN ui_in[0]
     DIRECTION INPUT ;
     USE SIGNAL ;
@@ -444,7 +517,7 @@ MACRO tt_um_pcider_efuse_variants
   PIN uo_out[0]
     DIRECTION OUTPUT ;
     USE SIGNAL ;
-    ANTENNADIFFAREA 1.986000 ;
+    ANTENNADIFFAREA 4.030500 ;
     PORT
       LAYER Metal4 ;
         RECT 200.050 324.360 200.350 325.360 ;
@@ -462,7 +535,7 @@ MACRO tt_um_pcider_efuse_variants
   PIN uo_out[2]
     DIRECTION OUTPUT ;
     USE SIGNAL ;
-    ANTENNADIFFAREA 3.879200 ;
+    ANTENNADIFFAREA 1.986000 ;
     PORT
       LAYER Metal4 ;
         RECT 185.490 324.360 185.790 325.360 ;
@@ -507,7 +580,7 @@ MACRO tt_um_pcider_efuse_variants
   PIN uo_out[7]
     DIRECTION OUTPUT ;
     USE SIGNAL ;
-    ANTENNADIFFAREA 1.601600 ;
+    ANTENNADIFFAREA 4.030500 ;
     PORT
       LAYER Metal4 ;
         RECT 149.090 324.360 149.390 325.360 ;
@@ -549,14 +622,14 @@ MACRO tt_um_pcider_efuse_variants
       LAYER Nwell ;
         RECT 2.930 256.560 343.710 260.880 ;
       LAYER Pwell ;
-        RECT 2.930 253.040 343.710 256.560 ;
+        RECT 2.930 253.040 242.910 256.560 ;
       LAYER Nwell ;
+        RECT 242.910 253.040 343.710 256.560 ;
         RECT 2.930 248.720 343.710 253.040 ;
       LAYER Pwell ;
-        RECT 2.930 246.530 343.710 248.720 ;
-        RECT 2.930 245.200 242.910 246.530 ;
+        RECT 2.930 245.200 242.910 248.720 ;
       LAYER Nwell ;
-        RECT 242.910 245.200 343.710 246.530 ;
+        RECT 242.910 245.200 343.710 248.720 ;
         RECT 2.930 240.880 343.710 245.200 ;
       LAYER Pwell ;
         RECT 2.930 237.360 242.910 240.880 ;
@@ -584,18 +657,14 @@ MACRO tt_um_pcider_efuse_variants
         RECT 242.910 206.000 343.710 209.520 ;
         RECT 2.930 201.680 343.710 206.000 ;
       LAYER Pwell ;
-        RECT 2.930 198.160 242.910 201.680 ;
+        RECT 2.930 198.160 101.790 201.680 ;
       LAYER Nwell ;
-        RECT 242.910 198.160 343.710 201.680 ;
+        RECT 101.790 198.160 343.710 201.680 ;
         RECT 2.930 193.840 343.710 198.160 ;
       LAYER Pwell ;
-        RECT 2.930 191.650 242.910 193.840 ;
+        RECT 2.930 190.320 101.790 193.840 ;
       LAYER Nwell ;
-        RECT 242.910 191.650 343.710 193.840 ;
-      LAYER Pwell ;
-        RECT 2.930 190.320 101.790 191.650 ;
-      LAYER Nwell ;
-        RECT 101.790 190.320 343.710 191.650 ;
+        RECT 101.790 190.320 343.710 193.840 ;
         RECT 2.930 186.000 343.710 190.320 ;
       LAYER Pwell ;
         RECT 2.930 182.480 101.790 186.000 ;
@@ -646,24 +715,17 @@ MACRO tt_um_pcider_efuse_variants
         RECT 2.930 111.920 101.790 115.440 ;
       LAYER Nwell ;
         RECT 101.790 111.920 343.710 115.440 ;
-        RECT 2.930 107.600 343.710 111.920 ;
+        RECT 2.930 5.680 343.710 111.920 ;
       LAYER Pwell ;
-        RECT 2.930 104.080 101.790 107.600 ;
-      LAYER Nwell ;
-        RECT 101.790 104.080 343.710 107.600 ;
-        RECT 2.930 99.760 343.710 104.080 ;
-      LAYER Pwell ;
-        RECT 2.930 97.570 101.790 99.760 ;
-      LAYER Nwell ;
-        RECT 101.790 97.570 343.710 99.760 ;
-        RECT 2.930 3.490 343.710 97.570 ;
+        RECT 2.930 3.490 343.710 5.680 ;
       LAYER Metal1 ;
         RECT 3.360 3.620 343.280 321.740 ;
       LAYER Metal2 ;
-        RECT 4.060 3.730 342.020 323.030 ;
+        RECT 4.060 3.730 342.020 324.150 ;
       LAYER Metal3 ;
-        RECT 4.010 3.780 342.070 322.980 ;
+        RECT 4.010 3.780 342.070 324.100 ;
       LAYER Metal4 ;
+        RECT 16.940 324.060 32.310 324.590 ;
         RECT 33.210 324.060 39.590 324.590 ;
         RECT 40.490 324.060 46.870 324.590 ;
         RECT 47.770 324.060 54.150 324.590 ;
@@ -705,33 +767,46 @@ MACRO tt_um_pcider_efuse_variants
         RECT 309.850 324.060 316.230 324.590 ;
         RECT 317.130 324.060 323.510 324.590 ;
         RECT 324.410 324.060 330.790 324.590 ;
-        RECT 331.690 324.060 334.180 324.590 ;
-        RECT 32.620 322.040 334.180 324.060 ;
-        RECT 32.620 8.000 41.900 322.040 ;
-        RECT 45.360 8.000 57.150 322.040 ;
-        RECT 60.610 8.000 72.400 322.040 ;
-        RECT 75.860 8.000 87.650 322.040 ;
-        RECT 91.110 8.000 102.900 322.040 ;
-        RECT 106.360 8.000 111.520 322.040 ;
-        RECT 113.120 8.000 115.160 322.040 ;
-        RECT 116.760 8.000 118.150 322.040 ;
-        RECT 121.610 8.000 133.400 322.040 ;
-        RECT 136.860 8.000 166.690 322.040 ;
-        RECT 179.700 8.000 191.770 322.040 ;
-        RECT 193.370 8.000 195.410 322.040 ;
-        RECT 197.010 8.000 198.400 322.040 ;
-        RECT 201.860 8.000 213.650 322.040 ;
-        RECT 217.110 8.000 222.270 322.040 ;
-        RECT 223.870 8.000 225.910 322.040 ;
-        RECT 227.510 8.000 228.900 322.040 ;
-        RECT 232.360 8.000 244.150 322.040 ;
-        RECT 247.610 8.000 252.770 322.040 ;
-        RECT 254.370 8.000 256.410 322.040 ;
-        RECT 258.010 8.000 259.400 322.040 ;
-        RECT 262.860 8.000 292.690 322.040 ;
-        RECT 301.620 8.000 320.900 322.040 ;
-        RECT 323.100 8.000 324.200 322.040 ;
-        RECT 326.400 8.000 334.180 322.040 ;
+        RECT 331.690 324.060 338.070 324.590 ;
+        RECT 16.940 322.040 338.660 324.060 ;
+        RECT 16.940 3.320 26.650 322.040 ;
+        RECT 30.110 3.320 41.900 322.040 ;
+        RECT 45.360 3.320 57.150 322.040 ;
+        RECT 60.610 3.320 72.400 322.040 ;
+        RECT 75.860 3.320 87.650 322.040 ;
+        RECT 91.110 3.320 102.900 322.040 ;
+        RECT 106.360 3.320 111.520 322.040 ;
+        RECT 113.120 3.320 115.160 322.040 ;
+        RECT 116.760 3.320 118.150 322.040 ;
+        RECT 121.610 3.320 133.400 322.040 ;
+        RECT 136.860 3.320 166.690 322.040 ;
+        RECT 179.700 3.320 191.850 322.040 ;
+        RECT 193.450 3.320 195.490 322.040 ;
+        RECT 197.090 3.320 198.480 322.040 ;
+        RECT 201.940 3.320 213.730 322.040 ;
+        RECT 217.190 3.320 222.270 322.040 ;
+        RECT 223.870 3.320 225.910 322.040 ;
+        RECT 227.510 3.320 228.900 322.040 ;
+        RECT 232.440 3.320 244.150 322.040 ;
+        RECT 247.690 3.320 252.770 322.040 ;
+        RECT 254.370 3.320 256.410 322.040 ;
+        RECT 258.010 3.320 259.400 322.040 ;
+        RECT 262.940 3.320 292.690 322.040 ;
+        RECT 301.700 3.320 303.900 322.040 ;
+        RECT 306.100 3.320 307.200 322.040 ;
+        RECT 309.400 3.320 325.100 322.040 ;
+        RECT 327.300 3.320 328.840 322.040 ;
+        RECT 331.440 3.320 338.660 322.040 ;
+        RECT 16.940 1.300 338.660 3.320 ;
+        RECT 16.940 0.000 19.760 1.300 ;
+        RECT 23.360 0.000 63.440 1.300 ;
+        RECT 67.040 0.000 107.120 1.300 ;
+        RECT 110.720 0.000 150.800 1.300 ;
+        RECT 154.400 0.000 194.480 1.300 ;
+        RECT 198.080 0.000 238.160 1.300 ;
+        RECT 241.760 0.000 281.840 1.300 ;
+        RECT 285.440 0.000 325.520 1.300 ;
+        RECT 329.120 0.000 338.660 1.300 ;
   END
 END tt_um_pcider_efuse_variants
 END LIBRARY
