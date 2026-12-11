@@ -1,15 +1,21 @@
 ![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg)
 
-# eFuse OTP at 3.3 V (Tiny Tapeout GF180, 1x1)
+# eFuse OTP at 3.3 V, two select sizes (Tiny Tapeout GF180, 1x1)
 
-A 48-bit (16 x 3) GF180MCU eFuse one-time-programmable array, made with
+Two GF180MCU eFuse one-time-programmable arrays, 80 bits in total, made with
 [gf180_efuse_compiler](https://github.com/egorxe/gf180_efuse_compiler) and resized so a
-fuse might be blown from the 3.3 V tile supply. The pins drive the array almost directly,
-with an arm key and one bit per programming pulse.
+fuse might be blown from the 3.3 V tile supply:
 
-**Programming from 3.3 V is not verified on silicon.** In SPICE the resized array passes
-the same fuse current at 3.3 V as the stock array at 4.5 V, which has blown fuses on silicon.
-This tile is the test.
+- block A: 16 x 3 (48 bits) with a 3x select NMOS (91.5 um)
+- block B: 16 x 2 (32 bits) with a 2x select NMOS (61 um)
+
+Both have a 306 um programming PMOS. The pins drive the arrays through 2-flop
+synchronisers, with an arm key, block select and one bit per clock-counted programming pulse.
+
+**Programming from 3.3 V is not verified on silicon.** In SPICE with the tile supply path,
+block A passes 11.7 mA and block B 10.7 mA, against 11.2 mA for the stock array at 4.5 V,
+which has blown fuses on silicon. This tile is the test, and comparing the two sizes is part
+of it.
 
 - Datasheet, pinout, read and programming sequences, simulation numbers: [docs/info.md](docs/info.md)
 - Demo board test script (MicroPython): [test/demoboard/efuse_test.py](test/demoboard/efuse_test.py)
@@ -18,21 +24,22 @@ This tile is the test.
 
 This is a custom GDS submission. The `gds` workflow does not run LibreLane; it packages the
 committed layout with `TinyTapeout/tt-gds-action/custom_gds` and runs the normal precheck.
-The layout needs a hard macro and a custom PDN script (`src/pdn_cfg.tcl`, one VPWR/VGND
+The layout needs two hard macros and a custom PDN script (`src/pdn_cfg.tcl`, one VPWR/VGND
 strap over every macro power port), so it was hardened locally and the exact final files
 are committed:
 
 | File | SHA-256 |
 |------|---------|
-| `gds/tt_um_efuse_experiment.gds` | `b9120377466c05fdbf465a3b875fc4d11a660f479db4873c579c4a2680e7327c` |
-| `lef/tt_um_efuse_experiment.lef` | `10c730656590b447cfbccc50a5ddef69473a0da96e863103adbf8936133c9cd1` |
-| `gl/tt_um_efuse_experiment.v` (powered netlist) | `faedcb7e92d2f1b30c9bb888ef8bf188193727a7936aa9d4758c5e16e584e5e3` |
+| `gds/tt_um_pcider_efuse_experiment.gds` | `bd3ce79ddb8e3b38f838b6ded8a978c253a1b907f6bc2c0d458f3d6f630a644e` |
+| `lef/tt_um_pcider_efuse_experiment.lef` | `3cf5747f888535b231187d08db388064de6dac99670c8b7d8e295616ea95620d` |
+| `gl/tt_um_pcider_efuse_experiment.v` (powered netlist) | `ef9fff9e3eb4c52453f37972554773a87c77a149509496569790357f9a371621` |
 
 They come from one LibreLane 3.0.14 run (gf180mcuD, open_pdks `54435919`) of `src/` and
-`macros/` as committed here (`info.yaml` has since changed only in its title and
-description). Sign-off of that run: routing DRC 0, Magic DRC
-0, LVS 0 errors, antenna 0. Timing is far inside the 1 MHz this tile runs at (the template's
-50 MHz constraint misses by 1.5 ns at the slow corner only).
+`macros/` exactly as committed here. Sign-off of that run: routing DRC 0, Magic DRC 0,
+LVS 0 errors, antenna 0, no slew violations at the typical corner. Timing is far inside the
+1 MHz this tile runs at (the template's 50 MHz constraint misses by 2.2 ns at the slow
+corner only). A metal-only connectivity probe of the final GDS finds every VDD and VSS port
+of both macros on the tile's VPWR or VGND.
 
 `src/` stays as the source of the layout; it is not rebuilt by CI.
 
@@ -41,39 +48,45 @@ description). Sign-off of that run: routing DRC 0, Magic DRC
 - TT precheck on exactly the committed files, staged into `tt_submission/` the way
   `custom_gds` does it, with tt-support-tools `main` (what CI's precheck uses) and the
   pinned gf180mcuD PDK: 13/13.
-- RTL test (`cd test && make -B`): 6/6.
-- Gate-level test on the committed netlist: 6/6.
+- RTL test (`cd test && make -B`): 7/7, including a test that a `prog` edge at any phase
+  of the clock gives exactly one pulse of the exact length, and a pulse-length test.
+- Gate-level test on the committed netlist: 7/7.
 
   ```sh
   cd test
-  cp ../gl/tt_um_efuse_experiment.v gate_level_netlist.v
+  cp ../gl/tt_um_pcider_efuse_experiment.v gate_level_netlist.v
   make -B GATES=yes PDK_ROOT=<gf180mcu PDK root>
   ```
 
-- The demo board script's pin sequence (read all, program two bits, one cancelled attempt)
-  was replayed against both the RTL and the netlist: exactly the two requested fuses
-  received one pulse each, of the requested length.
+- The demo board script's pin sequence (read both blocks, program one bit in each, one
+  cancelled attempt) was replayed against both the RTL and the netlist, with the clock out
+  of phase with the pin writes: exactly the two requested fuses received one pulse each,
+  of the requested length.
 
-The behavioural model of the macro used by the tests is `test/efuse_array_16x3_model.v`.
+The behavioural models of the macros used by the tests are `test/efuse_array_16x3_model.v`
+and `test/efuse_x2_16x2_model.v`.
 
 ## Layout of the repository
 
 | Path | What |
 |------|------|
-| `src/project.v` | tile logic (registers, arm key, pulse timer) |
-| `src/efuse_array_16x3.v` | black box for the macro |
+| `src/project.v` | tile logic (synchronisers, registers, arm key, block select, pulse timer) |
+| `src/efuse_array_16x3.v`, `src/efuse_x2_16x2.v` | black boxes for the macros |
 | `src/config.json`, `src/pdn_cfg.tcl` | LibreLane config and PDN script used for the layout |
-| `macros/efuse_array_16x3.{gds,lef,spice}` | the eFuse macro from the patched compiler |
+| `macros/efuse_array_16x3.{gds,lef,spice}` | block A, from the patched compiler |
+| `macros/efuse_x2_16x2.{gds,lef,spice}` | block B, from the patched compiler, cells prefixed `x2_` |
 | `macros/gf180_efuse_compiler-3v3.patch` | the compiler patch |
 | `gds/`, `lef/`, `gl/` | the submitted layout, LEF and powered netlist |
 | `test/` | cocotb tests and the demo board script |
 
 ## Credits and licence
 
-The eFuse array is generated by [gf180_efuse_compiler](https://github.com/egorxe/gf180_efuse_compiler)
+The eFuse arrays are generated by [gf180_efuse_compiler](https://github.com/egorxe/gf180_efuse_compiler)
 by egorxe (Apache-2.0), commit `e77f729`, patched with `macros/gf180_efuse_compiler-3v3.patch`
-and run as `./efuse.py 16 3 --nmos-nf 3 --pmos-nf 8`. The patch makes the select NMOS and
-programming PMOS sizes options (`--nmos-w`, `--nmos-nf`, `--pmos-w`, `--pmos-nf`).
+and run as `./efuse.py 16 3 --nmos-nf 3 --pmos-nf 8` (block A) and
+`./efuse.py 16 2 --nmos-w 30.5 --nmos-nf 2 --pmos-w 38.25 --pmos-nf 8` (block B, then its
+cells renamed with the prefix `x2_`). The patch makes the select NMOS and programming PMOS
+sizes options (`--nmos-w`, `--nmos-nf`, `--pmos-w`, `--pmos-nf`).
 
 Everything here is Apache-2.0, see [LICENSE](LICENSE).
 
