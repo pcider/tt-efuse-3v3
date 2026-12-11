@@ -19,6 +19,8 @@
 source $::env(SCRIPTS_DIR)/openroad/common/io.tcl
 source $::env(SCRIPTS_DIR)/openroad/common/set_global_connections.tcl
 set_global_connections
+add_global_connection -net VGND -inst_pattern {^u_vmon$} -pin_pattern {^VSS$} -ground
+global_connect
 
 # eFuse experiment: Metal4 power ports of all macros, as {net x1 x2} in DBU.
 # A port is a group of Metal4 boxes of one LEF PORT whose x ranges overlap and
@@ -378,9 +380,69 @@ proc efx_extend_cut_stripes {} {
 }
 
 rename pdngen efx_pdngen_orig
+proc efx_pin_box {inst_name pin} {
+    set block [ord::get_db_block]
+    set inst [$block findInst $inst_name]
+    if {$inst eq "NULL"} { error "pump efuse: no instance $inst_name" }
+    set it [$inst findITerm $pin]
+    if {$it eq "NULL"} { error "pump efuse: $inst_name has no pin $pin" }
+    set layer {}
+    foreach mp [[$it getMTerm] getMPins] {
+        foreach g [$mp getGeometry] {
+            set layer [[$g getTechLayer] getName]
+        }
+    }
+    set b [$it getBBox]
+    return [list $it $layer [$b xMin] [$b yMin] [$b xMax] [$b yMax]]
+}
+
+set ::efx_src_dir [file dirname [file normalize [info script]]]
+
+proc efx_template_pin {name} {
+    if {[info exists ::env(FP_DEF_TEMPLATE)]} {
+        set t $::env(FP_DEF_TEMPLATE)
+    } else {
+        set t $::efx_src_dir/../tt/tech/gf180mcuD/def/analog/tt_analog_1x2.def
+    }
+    set f [open $t]
+    set def [read $f]
+    close $f
+    set i [string first "- $name + NET" $def]
+    if {$i < 0} { error "pump efuse: $name not in $t" }
+    set blk [string range $def $i [string first ";" $def $i]]
+    if {![regexp {LAYER\s+(\S+)\s+\(\s*(-?\d+)\s+(-?\d+)\s*\)\s+\(\s*(-?\d+)\s+(-?\d+)\s*\).*PLACED\s+\(\s*(-?\d+)\s+(-?\d+)\s*\)\s+N\M} $blk -> l x1 y1 x2 y2 px py]} {
+        error "pump efuse: cannot read the $name pin from the template"
+    }
+    if {$l ne "Metal4"} { error "pump efuse: template pin $name on $l" }
+    return [list [expr {$px + $x1}] [expr {$py + $y1}] [expr {$px + $x2}] [expr {$py + $y2}]]
+}
+
+# VDD/3 monitor (u_vmon): VMON to the analog pin ua[0] by a Metal4 line down from the divider
+# and a jog at the die edge, drawn as a special wire so the resizer and router leave it alone
+proc efx_vmon_wires {} {
+    set block [ord::get_db_block]
+    if {[$block findInst u_vmon] eq "NULL"} { return }
+    set tech [ord::get_db_tech]
+    set dbu [$tech getDbUnitsPerMicron]
+    set m4 [$tech findLayer Metal4]
+    lassign [efx_pin_box u_vmon VMON] itm lm mx1 my1 mx2 my2
+    if {$lm ne "Metal4"} { error "efuse: u_vmon VMON on $lm" }
+    set mnet [$itm getNet]
+    set bt [$block findBTerm {ua[0]}]
+    if {$bt eq "NULL" || $mnet eq "NULL" || [$bt getNet] ne $mnet} { error "efuse: VMON is not on ua\[0\]" }
+    lassign [efx_template_pin {ua[0]}] ux1 uy1 ux2 uy2
+    $mnet setSpecial
+    $itm setSpecial
+    set sw [odb::dbSWire_create $mnet ROUTED]
+    odb::dbSBox_create $sw $m4 $mx1 $uy1 $mx2 $my2 STRIPE
+    odb::dbSBox_create $sw $m4 [expr {min($mx1, $ux1)}] $uy1 [expr {max($mx2, $ux2 - $dbu / 2)}] [expr {$uy1 + 2 * $dbu}] STRIPE
+    puts "efuse: VMON to ua\[0\] x [expr {$mx1 / double($dbu)}]-[expr {$mx2 / double($dbu)}] down to y [expr {$uy1 / double($dbu)}]"
+}
+
 proc pdngen {args} {
     efx_pdngen_orig {*}$args
     if {[catch efx_extend_cut_stripes err]} {
         puts "efuse experiment: stripe fix failed: $err"
     }
+    efx_vmon_wires
 }
