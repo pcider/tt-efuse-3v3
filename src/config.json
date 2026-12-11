@@ -31,23 +31,65 @@
   "//": "https://tinytapeout.com/faq/#how-can-i-map-an-additional-external-clock-to-one-of-the-gpios",
   "CLOCK_PORT": "clk",
 
-  "//": "eFuse hard macro (gf180_efuse_compiler ./efuse.py 16 3 --nmos-nf 3 --pmos-nf 8), 109.56 x 118.90 um.",
-  "//": "Its VDD/VSS pins are Metal4 stripes running the macro height: VDD at macro x 0.07-1.07 (sense amps) and",
-  "//": "100.99-109.32 (programming PMOS), VSS at 3.71-4.71 (sense amps) and five 2.86 um stripes from 6.70 (select NMOS).",
-  "//": "pdn_cfg.tcl draws a full-height VPWR/VGND strap over every one of them; the regular stripe pairs start right of the macro.",
+  "//": "Five eFuse hard macros from a patched gf180_efuse_compiler, one per select NMOS size (1x, 1.5x, 2x, 3x, 5x).",
+  "//": "Each has its VDD/VSS pins as Metal4 stripes running the macro height (sense amps at the left edge,",
+  "//": "select NMOS sources every 15.25 um along the NMOS, programming PMOS at the right). pdn_cfg.tcl draws a",
+  "//": "full-height VPWR/VGND strap over every one of them. The macros sit in two stacks (5x+1.5x, 3x+2x+1x) lined",
+  "//": "up on the right end of the NMOS, so every strap that crosses another macro of its stack lands on a port of",
+  "//": "the same net or on bare NMOS area. The regular stripe pair sits right of the macros.",
   "MACROS": {
-    "efuse_array_16x3": {
+    "efuse_x5_16x2": {
       "instances": {
-        "u_efuse": {
-          "location": [5.0, 18.0],
+        "u_x5": {
+          "location": [5.0, 8.0],
           "orientation": "N"
         }
       },
-      "gds": ["dir::../macros/efuse_array_16x3.gds"],
-      "lef": ["dir::../macros/efuse_array_16x3.lef"]
+      "gds": ["dir::../macros/efuse_x5_16x2.gds"],
+      "lef": ["dir::../macros/efuse_x5_16x2.lef"]
+    },
+    "efuse_x1p5_16x2": {
+      "instances": {
+        "u_x1p5": {
+          "location": [111.75, 101.5],
+          "orientation": "N"
+        }
+      },
+      "gds": ["dir::../macros/efuse_x1p5_16x2.gds"],
+      "lef": ["dir::../macros/efuse_x1p5_16x2.lef"]
+    },
+    "efuse_x3_16x2": {
+      "instances": {
+        "u_x3": {
+          "location": [192.0, 8.0],
+          "orientation": "N"
+        }
+      },
+      "gds": ["dir::../macros/efuse_x3_16x2.gds"],
+      "lef": ["dir::../macros/efuse_x3_16x2.lef"]
+    },
+    "efuse_x2_16x2": {
+      "instances": {
+        "u_x2": {
+          "location": [222.5, 101.5],
+          "orientation": "N"
+        }
+      },
+      "gds": ["dir::../macros/efuse_x2_16x2.gds"],
+      "lef": ["dir::../macros/efuse_x2_16x2.lef"]
+    },
+    "efuse_x1_16x1": {
+      "instances": {
+        "u_x1": {
+          "location": [253.0, 195.0],
+          "orientation": "N"
+        }
+      },
+      "gds": ["dir::../macros/efuse_x1_16x1.gds"],
+      "lef": ["dir::../macros/efuse_x1_16x1.lef"]
     }
   },
-  "PDN_MACRO_CONNECTIONS": ["u_efuse VPWR VGND VDD VSS"],
+  "PDN_MACRO_CONNECTIONS": ["u_x5 VPWR VGND VDD VSS", "u_x1p5 VPWR VGND VDD VSS", "u_x3 VPWR VGND VDD VSS", "u_x2 VPWR VGND VDD VSS", "u_x1 VPWR VGND VDD VSS"],
   "PDN_CFG": "dir::pdn_cfg.tcl",
 
   "//": "Configuration docs: https://librelane.readthedocs.io/en/latest/reference/configuration.html",
@@ -78,7 +120,7 @@
   "FP_IO_VLENGTH": 2,
 
   "FP_PDN_VPITCH": 77.74,
-  "FP_PDN_VOFFSET": 124.64,
+  "FP_PDN_VOFFSET": 318.64,
 
   "//": "Clock",
   "RUN_CTS": 1,
