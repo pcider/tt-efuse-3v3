@@ -1,9 +1,9 @@
 # Tiny Tapeout project information
 project:
-  title:        "eFuse experiment"      # Project title
+  title:        "eFuse OTP at 3.3 V"      # Project title
   author:       "cider"      # Your name
   discord:      ""      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
-  description:  "48-bit GF180MCU eFuse OTP array, programmable from 3.3 V, driven from the pins"      # One line description of what your project does
+  description:  "48-bit GF180MCU eFuse OTP array resized to program from 3.3 V (unproven in silicon), driven from the pins"      # One line description of what your project does
   language:     "Verilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
   clock_hz:     1000000       # Clock frequency in Hz (or 0 if not applicable)
 
