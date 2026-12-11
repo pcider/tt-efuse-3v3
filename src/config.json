@@ -31,15 +31,15 @@
   "//": "https://tinytapeout.com/faq/#how-can-i-map-an-additional-external-clock-to-one-of-the-gpios",
   "CLOCK_PORT": "clk",
 
-  "//": "eFuse hard macro (gf180_efuse_compiler ./efuse.py 16 3), 44.48 x 118.90 um.",
-  "//": "Its VDD/VSS pins are Metal4 stripes at macro x 0.07-1.07 and 3.71-4.71 (+6.70-9.56).",
-  "//": "It is placed under the tile VPWR/VGND Metal4 stripes at x 97.42 and 100.72; pdn_cfg.tcl restores the cut one,",
-  "//": "and the stripe pitch is doubled so no other stripe pair crosses the macro.",
+  "//": "eFuse hard macro (gf180_efuse_compiler ./efuse.py 16 3 --nmos-nf 3 --pmos-nf 8), 109.56 x 118.90 um.",
+  "//": "Its VDD/VSS pins are Metal4 stripes running the macro height: VDD at macro x 0.07-1.07 (sense amps) and",
+  "//": "100.99-109.32 (programming PMOS), VSS at 3.71-4.71 (sense amps) and five 2.86 um stripes from 6.70 (select NMOS).",
+  "//": "pdn_cfg.tcl draws a full-height VPWR/VGND strap over every one of them; the regular stripe pairs start right of the macro.",
   "MACROS": {
     "efuse_array_16x3": {
       "instances": {
         "u_efuse": {
-          "location": [96.85, 25.0],
+          "location": [5.0, 18.0],
           "orientation": "N"
         }
       },
@@ -78,6 +78,7 @@
   "FP_IO_VLENGTH": 2,
 
   "FP_PDN_VPITCH": 77.74,
+  "FP_PDN_VOFFSET": 124.64,
 
   "//": "Clock",
   "RUN_CTS": 1,

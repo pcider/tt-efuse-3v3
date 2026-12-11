@@ -3,7 +3,7 @@ project:
   title:        "eFuse experiment"      # Project title
   author:       "cider"      # Your name
   discord:      ""      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
-  description:  "48-bit GF180MCU eFuse OTP array driven from the pins"      # One line description of what your project does
+  description:  "48-bit GF180MCU eFuse OTP array, programmable from 3.3 V, driven from the pins"      # One line description of what your project does
   language:     "Verilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
   clock_hz:     1000000       # Clock frequency in Hz (or 0 if not applicable)
 
@@ -34,19 +34,19 @@ pinout:
   ui[7]: "prog"
 
   # Outputs
-  uo[0]: "out[0]"
-  uo[1]: "out[1]"
-  uo[2]: "out[2]"
-  uo[3]: "rd[0]"
+  uo[0]: "out[0] / width[0]"
+  uo[1]: "out[1] / width[1]"
+  uo[2]: "out[2] / width[2]"
+  uo[3]: "rd[0] / width[3]"
   uo[4]: "rd[1]"
   uo[5]: "rd[2]"
   uo[6]: "armed"
   uo[7]: "prog_active"
 
   # Bidirectional pins
-  uio[0]: "data[0]"
-  uio[1]: "data[1]"
-  uio[2]: "data[2]"
+  uio[0]: "bit[0]"
+  uio[1]: "bit[1]"
+  uio[2]: "cfg"
   uio[3]: "key[0]"
   uio[4]: "key[1]"
   uio[5]: "key[2]"

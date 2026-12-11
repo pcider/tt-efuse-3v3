@@ -20,6 +20,77 @@ source $::env(SCRIPTS_DIR)/openroad/common/io.tcl
 source $::env(SCRIPTS_DIR)/openroad/common/set_global_connections.tcl
 set_global_connections
 
+# eFuse experiment: Metal4 power ports of all macros, as {net x1 x2} in DBU.
+# A port is a group of Metal4 boxes of one LEF PORT whose x ranges overlap and
+# that together run the macro height; x1-x2 is the range common to all of them.
+proc efx_macro_ports {} {
+    set block [ord::get_db_block]
+    set out {}
+    foreach inst [$block getInsts] {
+        set m [$inst getMaster]
+        if {![$m isBlock]} { continue }
+        if {[$inst getOrient] ne "R0"} {
+            error "efuse experiment: macro [$inst getName] must be placed with orientation N"
+        }
+        lassign [$inst getLocation] ox oy
+        set h [$m getHeight]
+        foreach mt [$m getMTerms] {
+            switch -- [$mt getSigType] {
+                POWER { set net VPWR }
+                GROUND { set net VGND }
+                default { continue }
+            }
+            foreach mp [$mt getMPins] {
+                set boxes {}
+                foreach g [$mp getGeometry] {
+                    if {[[$g getTechLayer] getName] ne "Metal4"} { continue }
+                    lappend boxes [list [$g xMin] [$g xMax] [$g yMin] [$g yMax]]
+                }
+                set groups {}
+                foreach b [lsort -integer -index 0 $boxes] {
+                    lassign $b bx1 bx2 by1 by2
+                    if {[llength $groups] && $bx1 < [lindex $groups end 4]} {
+                        lassign [lindex $groups end] gx1 gx2 gy1 gy2 ux2
+                        set groups [lreplace $groups end end [list [expr {max($gx1, $bx1)}] [expr {min($gx2, $bx2)}] \
+                            [expr {min($gy1, $by1)}] [expr {max($gy2, $by2)}] [expr {max($ux2, $bx2)}]]]
+                    } else {
+                        lappend groups [list $bx1 $bx2 $by1 $by2 $bx2]
+                    }
+                }
+                foreach g $groups {
+                    lassign $g gx1 gx2 gy1 gy2
+                    if {$gy1 > 0 || $gy2 < $h || $gx2 <= $gx1} { continue }
+                    lappend out [list $net [expr {$ox + $gx1}] [expr {$ox + $gx2}] [$inst getName]]
+                }
+            }
+        }
+    }
+    return $out
+}
+
+# one full-height strap per macro power port, drawn over the port
+proc efx_add_port_straps {arg_list} {
+    set block [ord::get_db_block]
+    set core [$block getCoreArea]
+    set dbu [[ord::get_db_tech] getDbUnitsPerMicron]
+    foreach p [efx_macro_ports] {
+        lassign $p net x1 x2 iname
+        set w [expr {($x2 - $x1) / double($dbu)}]
+        set off [expr {(($x1 + $x2) / 2.0 - [$core xMin]) / $dbu}]
+        puts "efuse experiment: $iname port strap $net x [expr {$x1 / double($dbu)}]-[expr {$x2 / double($dbu)}] (offset $off width $w)"
+        add_pdn_stripe \
+            -grid stdcell_grid \
+            -layer $::env(PDN_VERTICAL_LAYER) \
+            -width $w \
+            -pitch [expr {[$core dx] / double($dbu)}] \
+            -offset $off \
+            -spacing $::env(PDN_VSPACING) \
+            -number_of_straps 1 \
+            -nets $net \
+            {*}$arg_list
+    }
+}
+
 set secondary []
 foreach vdd $::env(VDD_NETS) gnd $::env(GND_NETS) {
     if { $vdd != $::env(VDD_NET)} {
@@ -116,6 +187,8 @@ if { $::env(PDN_MULTILAYER) == 1 } {
         -spacing $::env(PDN_VSPACING) \
         -starts_with POWER \
         {*}$arg_list
+
+    efx_add_port_straps $arg_list
 }
 
 # Adds the standard cell rails if enabled.
@@ -182,25 +255,31 @@ if { $::env(PDN_CORE_RING) == 1 } {
     }
 }
 
-# eFuse experiment: no macro grid. The eFuse macro has its VDD/VSS pins on
+# eFuse experiment: no macro grid. The eFuse macros have their VDD/VSS pins on
 # Metal4, the top layer a TT tile may use, so there is no layer above them to
 # strap with (the default macro grid wants Metal4-Metal5 and fails with
-# PDN-0232/0233). The macro is placed instead under one VPWR/VGND Metal4
-# stripe pair (see config.json). pdngen cuts a stripe at the macro when it
-# comes within about 2.2 um of the other net's pin (VGND here, which also
-# leaves VSS unconnected, PSM-0069), and the TT pin check needs every power
-# pin to run the full tile height. So after pdngen, a cut stripe over the
-# macro is put back at full height, widened to cover the macro pin, and its
-# pin shape is replaced to match.
+# PDN-0232/0233). Instead every Metal4 power port of every macro (a stripe
+# running the macro height) gets its own full-height VPWR/VGND strap drawn
+# right over it (efx_add_port_straps above), so all ports are tied to the
+# tile supplies in metal, not only through the substrate. The regular stripe
+# pairs (FP_PDN_VOFFSET/VPITCH in config.json) are kept clear of the macros.
+# pdngen may cut a strap over a macro where it comes within about 2.2 um of
+# another net's pin, and the TT pin check needs every power pin to run the
+# full tile height, so after pdngen a cut strap over a macro is put back at
+# full height and its pin shape is replaced to match.
 
 proc efx_extend_cut_stripes {} {
     set block [ord::get_db_block]
-    set dbu [$block getDefUnits]
     set tech [ord::get_db_tech]
     set m4 [$tech findLayer Metal4]
-    set bb [[$block findInst u_efuse] getBBox]
-    set mx [$bb xMin]
-    foreach {n px2} {VPWR 1.07 VGND 4.71} {
+    set macros {}
+    foreach inst [$block getInsts] {
+        if {[[$inst getMaster] isBlock]} {
+            set bb [$inst getBBox]
+            lappend macros [list [$bb xMin] [$bb xMax]]
+        }
+    }
+    foreach n {VPWR VGND} {
         set net [$block findNet $n]
         set ylo {}
         set yhi {}
@@ -213,37 +292,51 @@ proc efx_extend_cut_stripes {} {
                 set y2 [$b yMax]
                 if {$ylo eq {} || $y1 < $ylo} { set ylo $y1 }
                 if {$yhi eq {} || $y2 > $yhi} { set yhi $y2 }
-                if {[$b xMax] <= [$bb xMin] || [$b xMin] >= [$bb xMax]} { continue }
-                set x1 [$b xMin]
-                if {[dict exists $over $x1]} {
-                    lassign [dict get $over $x1] x2 a b2
-                    dict set over $x1 [list $x2 [expr {min($a, $y1)}] [expr {max($b2, $y2)}]]
-                } else {
-                    dict set over $x1 [list [$b xMax] $y1 $y2]
+                set hit 0
+                foreach mb $macros {
+                    lassign $mb mx1 mx2
+                    if {[$b xMax] > $mx1 && [$b xMin] < $mx2} { set hit 1 }
+                }
+                if {$hit} {
+                    dict lappend over [$b xMin] [list [$b xMax] $y1 $y2]
                 }
             }
         }
         set sw [lindex [$net getSWires] 0]
         set bt [$block findBTerm $n]
-        dict for {x1 v} $over {
-            lassign $v x2 a b2
-            if {$a <= $ylo && $b2 >= $yhi} { continue }
-            set x2 [expr {max($x2, $mx + int(round($px2 * $dbu)))}]
+        dict for {x1 pieces} $over {
+            # covered y range from the bottom, over the pieces of this strap
+            set x2 $x1
+            set top $ylo
+            foreach p [lsort -integer -index 1 $pieces] {
+                lassign $p px2 y1 y2
+                set x2 [expr {max($x2, $px2)}]
+                if {$y1 <= $top} { set top [expr {max($top, $y2)}] }
+            }
+            if {$top >= $yhi} {
+                puts "efuse experiment: $n Metal4 strap at x $x1-$x2 is full height"
+                continue
+            }
             odb::dbSBox_create $sw $m4 $x1 $ylo $x2 $yhi STRIPE
+            set done 0
             foreach bp [$bt getBPins] {
                 set boxes {}
                 set hit 0
                 foreach bx [$bp getBoxes] {
-                    set r [list [[$bx getTechLayer] getName] [$bx xMin] [$bx yMin] [$bx xMax] [$bx yMax]]
-                    if {[$bx xMin] == $x1} {
+                    if {[[$bx getTechLayer] getName] eq "Metal4" && [$bx xMin] == $x1} {
                         set hit 1
-                        set r [list Metal4 $x1 $ylo $x2 $yhi]
+                        continue
                     }
-                    lappend boxes $r
+                    lappend boxes [list [[$bx getTechLayer] getName] [$bx xMin] [$bx yMin] [$bx xMax] [$bx yMax]]
                 }
                 if {!$hit} { continue }
+                if {!$done} {
+                    lappend boxes [list Metal4 $x1 $ylo $x2 $yhi]
+                    set done 1
+                }
                 set st [$bp getPlacementStatus]
                 odb::dbBPin_destroy $bp
+                if {![llength $boxes]} { continue }
                 set nbp [odb::dbBPin_create $bt]
                 foreach r $boxes {
                     lassign $r ln p1 p2 p3 p4
@@ -251,7 +344,7 @@ proc efx_extend_cut_stripes {} {
                 }
                 $nbp setPlacementStatus $st
             }
-            puts "efuse experiment: $n Metal4 stripe at x $x1 restored to y $ylo-$yhi, x2 $x2"
+            puts "efuse experiment: $n Metal4 strap at x $x1-$x2 restored to y $ylo-$yhi (pin [expr {$done ? {replaced} : {not found}}])"
         }
     }
 }
