@@ -97,7 +97,7 @@
       "instances": {
         "u_vmon": {
           "location": [
-            312.0,
+            320.0,
             8.0
           ],
           "orientation": "N"
@@ -136,5 +136,7 @@
   "FP_PDN_MULTILAYER": 0,
   "MAGIC_DEF_LABELS": 0,
   "MAGIC_WRITE_LEF_PINONLY": 1,
-  "RUN_POST_GRT_DESIGN_REPAIR": 0
+  "RUN_POST_GRT_DESIGN_REPAIR": 0,
+  "PL_MAX_DISPLACEMENT_Y": 400,
+  "PL_MAX_DISPLACEMENT_X": 500
 }
