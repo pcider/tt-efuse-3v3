@@ -72,6 +72,12 @@ module tt_um_pcider_efuse_variants (
 
   reg [15:0] bit_sel;
   reg [8:0] col_prog_n;
+
+  // fuse drive only while selected and out of reset: ena and rst_n are inputs, so a random
+  // power-up state of bit_sel / col_prog_n can never pass programming current
+  wire live = ena & rst_n;
+  wire [15:0] bit_sel_g = bit_sel & {16{live}};
+  wire [8:0] col_prog_n_g = col_prog_n | {9{~live}};
   reg preset_n;
   reg sense_r;
   reg [8:0] rd;
@@ -204,40 +210,40 @@ module tt_um_pcider_efuse_variants (
   end
 
   efuse_x1_16x1 u_x1 (
-      .BIT_SEL(bit_sel),
-      .COL_PROG_N(col_prog_n[0]),
+      .BIT_SEL(bit_sel_g),
+      .COL_PROG_N(col_prog_n_g[0]),
       .PRESET_N(preset_n),
       .SENSE(sense_r),
       .OUT(efuse_out[0])
   );
 
   efuse_x1p5_16x2 u_x1p5 (
-      .BIT_SEL(bit_sel),
-      .COL_PROG_N(col_prog_n[2:1]),
+      .BIT_SEL(bit_sel_g),
+      .COL_PROG_N(col_prog_n_g[2:1]),
       .PRESET_N(preset_n),
       .SENSE(sense_r),
       .OUT(efuse_out[2:1])
   );
 
   efuse_x2_16x2 u_x2 (
-      .BIT_SEL(bit_sel),
-      .COL_PROG_N(col_prog_n[4:3]),
+      .BIT_SEL(bit_sel_g),
+      .COL_PROG_N(col_prog_n_g[4:3]),
       .PRESET_N(preset_n),
       .SENSE(sense_r),
       .OUT(efuse_out[4:3])
   );
 
   efuse_x3_16x2 u_x3 (
-      .BIT_SEL(bit_sel),
-      .COL_PROG_N(col_prog_n[6:5]),
+      .BIT_SEL(bit_sel_g),
+      .COL_PROG_N(col_prog_n_g[6:5]),
       .PRESET_N(preset_n),
       .SENSE(sense_r),
       .OUT(efuse_out[6:5])
   );
 
   efuse_x5_16x2 u_x5 (
-      .BIT_SEL(bit_sel),
-      .COL_PROG_N(col_prog_n[8:7]),
+      .BIT_SEL(bit_sel_g),
+      .COL_PROG_N(col_prog_n_g[8:7]),
       .PRESET_N(preset_n),
       .SENSE(sense_r),
       .OUT(efuse_out[8:7])
