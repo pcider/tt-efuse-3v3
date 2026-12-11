@@ -8,7 +8,7 @@ module pcider_pump_vmon (
 `ifdef USE_POWER_PINS
     inout wire VSS,
 `endif
-    inout wire VPROG,
+    input wire VPROG,
     inout wire VMON
 );
 endmodule
