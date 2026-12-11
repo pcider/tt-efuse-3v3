@@ -10,6 +10,7 @@ PROJECT_SOURCES = project.v
 
 # behavioural models of the eFuse hard macros (both RTL and gate level)
 VERILOG_SOURCES += $(PWD)/efuse_models.v
+VERILOG_SOURCES += $(PWD)/pcider_pump_vmon_model.v
 
 ifneq ($(GATES),yes)
 

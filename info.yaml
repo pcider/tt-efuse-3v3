@@ -10,6 +10,10 @@ project:
   # How many tiles your design occupies? A single tile is about 340x160 uM.
   tiles: "1x2"          # Valid values: 1x1, 1x2, 2x2, 3x2, 4x2, 3x4 or 4x4
 
+  # ua[0] is the VDD / 3 monitor (the fuses program from VDD)
+  analog_pins: 1
+  uses_vapwr: false
+
   # Your top module name must start with "tt_um_". Make it unique by including your github username:
   top_module:  "tt_um_pcider_efuse_variants"
 
@@ -19,6 +23,7 @@ project:
   source_files:
     - "project.v"
     - "efuse_macros.v"
+    - "pcider_pump_vmon.v"
 
 # The pinout of your project. Leave unused pins blank. DO NOT delete or add any pins.
 # This section is for the datasheet/website. Use descriptive names (e.g., RX, TX, MOSI, SCL, SEG_A, etc.).
@@ -52,6 +57,14 @@ pinout:
   uio[5]: "key[0]"
   uio[6]: "key[1]"
   uio[7]: "key[2]"
+
+  # Analog pins
+  ua[0]: "VMON = VDD / 3"
+  ua[1]: ""
+  ua[2]: ""
+  ua[3]: ""
+  ua[4]: ""
+  ua[5]: ""
 
 # Do not change!
 yaml_version: 6

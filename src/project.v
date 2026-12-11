@@ -50,6 +50,7 @@ module tt_um_pcider_efuse_variants (
     input  wire [7:0] uio_in,
     output wire [7:0] uio_out,
     output wire [7:0] uio_oe,
+    inout  wire [7:0] ua,
     input  wire       ena,
     input  wire       clk,
     input  wire       rst_n
@@ -267,6 +268,11 @@ module tt_um_pcider_efuse_variants (
   assign uio_out = 8'd0;
   assign uio_oe = 8'd0;
 
-  wire _unused = &{ena, 1'b0};
+  pcider_pump_vmon u_vmon (
+      .VPROG(1'b1),
+      .VMON(ua[0])
+  );
+
+  wire _unused = &{ena, ua[7:1], 1'b0};
 
 endmodule
