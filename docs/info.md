@@ -112,3 +112,16 @@ per width), up to three attempts each, reading before and after every attempt. W
 ## External hardware
 
 None. A current meter on the 3.3 V supply of the demo board is useful but not needed.
+
+## Analog pin ua[0]: on-die VDD monitor
+
+ua[0] carries VDD / 3 from a 60 kohm unsalicided-poly divider (three 20 kohm sections) placed next to the pad. The fuses on this tile program straight from VDD, so this shows how far the on-die supply at the arrays sags during a 10 mA programming pulse.
+
+- The divider is fed through a tie-high cell, which adds a small, nearly constant offset (about 0.1 V at 55 uA). Read the change in ua[0] between idle and mid-pulse: delta VDD = 3 x delta ua[0].
+- Use a high-impedance meter or scope probe. The divider output resistance is about 13 kohm, plus about 500 ohm of pad path.
+- ua[0] never exceeds VDD / 3, so it is safe at any VIO.
+- Credit: the divider-monitor idea follows barakhoffer's chargepump27 (Tiny Tapeout ttsky26e).
+
+## Power-up safety
+
+Every BIT_SEL and COL_PROG_N line is gated combinationally with `ena & rst_n`. These are inputs, so a random power-up state of the programming registers cannot pass current through a fuse while the project is not selected or is in reset.
