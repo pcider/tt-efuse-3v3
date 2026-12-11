@@ -3,7 +3,7 @@ project:
   title:        "eFuse experiment"      # Project title
   author:       "cider"      # Your name
   discord:      ""      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
-  description:  "144-bit GF180MCU eFuse OTP experiment: five select NMOS sizes, programmable from 3.3 V"      # One line description of what your project does
+  description:  "144-bit GF180MCU eFuse experiment: five select NMOS sizes, to find out whether 3.3 V can program them"      # One line description of what your project does
   language:     "Verilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
   clock_hz:     10000000      # Clock frequency in Hz (or 0 if not applicable)
 
