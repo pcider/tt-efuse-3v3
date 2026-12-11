@@ -68,16 +68,44 @@ proc efx_macro_ports {} {
     return $out
 }
 
-# one full-height strap per macro power port, drawn over the port
+# one full-height strap per macro power port, drawn over the port; ports of
+# stacked macros that line up (same net, overlapping x) share one strap
 proc efx_add_port_straps {arg_list} {
     set block [ord::get_db_block]
     set core [$block getCoreArea]
     set dbu [[ord::get_db_tech] getDbUnitsPerMicron]
-    foreach p [efx_macro_ports] {
-        lassign $p net x1 x2 iname
+    set merged {}
+    foreach net {VPWR VGND} {
+        set iv {}
+        foreach p [efx_macro_ports] {
+            lassign $p pnet x1 x2 iname
+            if {$pnet eq $net} { lappend iv [list $x1 $x2 $iname] }
+        }
+        set cur {}
+        foreach i [lsort -integer -index 0 $iv] {
+            lassign $i x1 x2 iname
+            if {[llength $cur] && $x1 <= [lindex $cur 1]} {
+                lset cur 1 [expr {max([lindex $cur 1], $x2)}]
+                lset cur 2 [concat [lindex $cur 2] $iname]
+            } else {
+                if {[llength $cur]} { lappend merged [concat $net $cur] }
+                set cur [list $x1 $x2 [list $iname]]
+            }
+        }
+        if {[llength $cur]} { lappend merged [concat $net $cur] }
+    }
+    foreach a $merged {
+        foreach b $merged {
+            if {[lindex $a 0] ne [lindex $b 0] && [lindex $a 1] < [lindex $b 2] && [lindex $b 1] < [lindex $a 2]} {
+                error "efuse experiment: VPWR and VGND port straps overlap: $a / $b"
+            }
+        }
+    }
+    foreach m $merged {
+        lassign $m net x1 x2 inames
         set w [expr {($x2 - $x1) / double($dbu)}]
         set off [expr {(($x1 + $x2) / 2.0 - [$core xMin]) / $dbu}]
-        puts "efuse experiment: $iname port strap $net x [expr {$x1 / double($dbu)}]-[expr {$x2 / double($dbu)}] (offset $off width $w)"
+        puts "efuse experiment: [join [lsort -unique $inames] ,] port strap $net x [expr {$x1 / double($dbu)}]-[expr {$x2 / double($dbu)}] (offset $off width $w)"
         add_pdn_stripe \
             -grid stdcell_grid \
             -layer $::env(PDN_VERTICAL_LAYER) \

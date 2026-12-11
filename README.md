@@ -17,7 +17,11 @@ To learn more and get started, visit https://tinytapeout.com.
 3. Edit [docs/info.md](docs/info.md) and add a description of your project.
 4. Adapt the testbench to your design. See [test/README.md](test/README.md) for more information.
 
-The GitHub action will automatically build the ASIC files using [LibreLane](https://www.zerotoasiccourse.com/terminology/librelane/).
+This project is a custom GDS: `gds/`, `lef/` and `gl/` hold the layout, LEF and powered netlist of one local
+LibreLane build of `src/` (five eFuse hard macros from `macros/`, placed by `src/config.json` and strapped by
+`src/pdn_cfg.tcl`). The gds action only packages and prechecks them. Rebuild locally after any change to `src/`
+or `macros/` and copy the three files back. See [docs/info.md](docs/info.md) for the experiment and
+`docs/efuse_experiment.py` for the demo board script.
 
 ## Enable GitHub actions to build the results page
 

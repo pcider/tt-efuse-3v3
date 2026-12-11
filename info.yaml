@@ -3,55 +3,55 @@ project:
   title:        "eFuse experiment"      # Project title
   author:       "cider"      # Your name
   discord:      ""      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
-  description:  "48-bit GF180MCU eFuse OTP array, programmable from 3.3 V, driven from the pins"      # One line description of what your project does
+  description:  "144-bit GF180MCU eFuse OTP experiment: five select NMOS sizes, programmable from 3.3 V"      # One line description of what your project does
   language:     "Verilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
-  clock_hz:     1000000       # Clock frequency in Hz (or 0 if not applicable)
+  clock_hz:     10000000      # Clock frequency in Hz (or 0 if not applicable)
 
   # How many tiles your design occupies? A single tile is about 340x160 uM.
-  tiles: "1x1"          # Valid values: 1x1, 1x2, 2x2, 3x2, 4x2, 3x4 or 4x4
+  tiles: "1x2"          # Valid values: 1x1, 1x2, 2x2, 3x2, 4x2, 3x4 or 4x4
 
   # Your top module name must start with "tt_um_". Make it unique by including your github username:
-  top_module:  "tt_um_efuse_experiment"
+  top_module:  "tt_um_pcider_efuse_variants"
 
   # List your project's source files here.
   # Source files must be in ./src and you must list each source file separately, one per line.
   # Don't forget to also update `PROJECT_SOURCES` in test/Makefile.
   source_files:
     - "project.v"
-    - "efuse_array_16x3.v"
+    - "efuse_macros.v"
 
 # The pinout of your project. Leave unused pins blank. DO NOT delete or add any pins.
 # This section is for the datasheet/website. Use descriptive names (e.g., RX, TX, MOSI, SCL, SEG_A, etc.).
 pinout:
   # Inputs
-  ui[0]: "addr[0]"
-  ui[1]: "addr[1]"
-  ui[2]: "addr[2]"
-  ui[3]: "addr[3]"
-  ui[4]: "sel"
-  ui[5]: "preset"
-  ui[6]: "sense"
-  ui[7]: "prog"
+  ui[0]: "addr[0] / data[0]"
+  ui[1]: "addr[1] / data[1]"
+  ui[2]: "addr[2] / data[2]"
+  ui[3]: "addr[3] / data[3]"
+  ui[4]: "sel / data[4]"
+  ui[5]: "preset / data[5]"
+  ui[6]: "sense / data[6]"
+  ui[7]: "prog / data[7]"
 
   # Outputs
-  uo[0]: "out[0] / width[0]"
-  uo[1]: "out[1] / width[1]"
-  uo[2]: "out[2] / width[2]"
-  uo[3]: "rd[0] / width[3]"
-  uo[4]: "rd[1]"
-  uo[5]: "rd[2]"
-  uo[6]: "armed"
-  uo[7]: "prog_active"
+  uo[0]: "out / reg[0]"
+  uo[1]: "rd / reg[1]"
+  uo[2]: "busy / reg[2]"
+  uo[3]: "done / reg[3]"
+  uo[4]: "reg[4]"
+  uo[5]: "reg[5]"
+  uo[6]: "armed / reg[6]"
+  uo[7]: "pulse / reg[7]"
 
   # Bidirectional pins
-  uio[0]: "bit[0]"
-  uio[1]: "bit[1]"
-  uio[2]: "cfg"
-  uio[3]: "key[0]"
-  uio[4]: "key[1]"
-  uio[5]: "key[2]"
-  uio[6]: "key[3]"
-  uio[7]: "key[4]"
+  uio[0]: "bit[0] / regaddr[0]"
+  uio[1]: "bit[1] / regaddr[1]"
+  uio[2]: "bit[2] / regaddr[2]"
+  uio[3]: "bit[3] / regaddr[3]"
+  uio[4]: "cfg"
+  uio[5]: "key[0]"
+  uio[6]: "key[1]"
+  uio[7]: "key[2]"
 
 # Do not change!
 yaml_version: 6

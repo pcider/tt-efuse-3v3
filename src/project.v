@@ -2,35 +2,49 @@
  * Copyright (c) 2026 cider
  * SPDX-License-Identifier: Apache-2.0
  *
- * eFuse experiment: a 16 word x 3 bit GF180MCU eFuse array (48 bits) from
- * the open gf180_efuse_compiler, with the select NMOS (91.5 um) and the
- * programming PMOS (306 um) sized so a fuse can be blown from the 3.3 V
- * tile supply. All array controls come from registers clocked by clk, so
- * they never glitch.
+ * eFuse experiment, stage 2: five GF180MCU eFuse arrays from a patched
+ * gf180_efuse_compiler, one per select NMOS size, 144 bits in all:
  *
- * ui_in[3:0]  word address (also the pulse width code written with cfg)
+ *   bit 0     efuse_x1_16x1    1x   (30.5 um NMOS, stock 153 um PMOS), the control
+ *   bits 1-2  efuse_x1p5_16x2  1.5x (45.75 um NMOS, 306 um PMOS)
+ *   bits 3-4  efuse_x2_16x2    2x   (61 um, 306 um)
+ *   bits 5-6  efuse_x3_16x2    3x   (91.5 um, 306 um)
+ *   bits 7-8  efuse_x5_16x2    5x   (152.5 um, 459 um)
+ *
+ * All arrays share the word select, preset and sense. All array controls
+ * come from registers clocked by clk, so they never glitch, and every pin
+ * goes through a two-flop synchroniser first. A pulse blows exactly one fuse
+ * and lasts a counted number of clk cycles.
+ *
+ * ui_in[3:0]  word address
  * ui_in[4]    sel: drive the one-hot word select
  * ui_in[5]    preset: precharge the sense amps (PRESET_N low)
- * ui_in[6]    sense: enable the sense amps
- * ui_in[7]    prog: a rising edge starts one programming pulse (only when armed)
- * uio_in[1:0] bit (column) to blow, 0-2; 3 blows nothing
- * uio_in[2]   cfg: write ui_in[3:0] to the pulse width code, and show the code on uo_out[3:0]
- * uio_in[7:3] arm key, must be 5'b10101 for prog to do anything
- * uo_out[2:0] raw OUT from the array (pulse width code while cfg is high)
- * uo_out[5:3] OUT captured on each clk edge while sense is high
+ * ui_in[6]    sense: enable the sense amps; raise it while preset is still
+ *             high, then drop preset, then sel (the read order that works hot)
+ * ui_in[7]    prog: a rising edge starts a pulse sequence (only when armed)
+ * uio_in[3:0] bit 0-8 (see above), 9-15 none; register address while cfg
+ * uio_in[4]   cfg: ui_in is written to the register at uio_in[3:0] (0-3)
+ *             and uo_out shows that register
+ * uio_in[7:5] key, must be 3'b101 (and register 3 must hold 8'hA5)
+ * uo_out[0]   raw OUT of the bit at uio_in[3:0]
+ * uo_out[1]   OUT of that bit captured while sense is high
+ * uo_out[2]   busy (a pulse sequence is running or prog is still high after it)
+ * uo_out[3]   done: the sequence is over, prog is still high
+ * uo_out[5:4] 0
  * uo_out[6]   armed
  * uo_out[7]   a programming pulse is being applied
  *
- * Pulse width code n: 0 = for as long as prog is held, 1-15 = 2^(n-1) clk
- * cycles (1 us to 16 ms at 1 MHz), 7 (64 cycles) after reset. Exactly one
- * fuse is programmed per pulse. The word select is driven at least one clock
- * before the pulse and held until one clock after it, and dropping the key
- * ends a pulse at once.
+ * Registers: 0 pulse mantissa M (0 = no pulse),
+ * 1 {repeats R[7:4], 0, exponent E[2:0]}, 2 gap mantissa G (0 = same as M),
+ * 3 arm (8'hA5 arms), 8 OUT bits 7-0 captured, 9 OUT bit 8 captured,
+ * 10 status, 11 pulses applied since reset, 12 design id 8'hE2.
+ * A pulse lasts M x 10^E clk cycles (E 0-5), then R more pulses follow,
+ * each after a gap of G x 10^E cycles. After reset M = 1, E = 2, R = 0.
  */
 
 `default_nettype none
 
-module tt_um_efuse_experiment (
+module tt_um_pcider_efuse_variants (
     input  wire [7:0] ui_in,
     output wire [7:0] uo_out,
     input  wire [7:0] uio_in,
@@ -41,75 +55,146 @@ module tt_um_efuse_experiment (
     input  wire       rst_n
 );
 
-  localparam [4:0] ARM_KEY = 5'b10101;
-  localparam [1:0] IDLE = 2'd0, PULSE = 2'd1, HOLD = 2'd2, DONE = 2'd3;
+  localparam [2:0] KEY = 3'b101;
+  localparam [7:0] ARM = 8'hA5;
+  localparam [3:0] NBITS = 4'd9;
+  localparam [2:0] IDLE = 3'd0, PULSE = 3'd1, GAP = 3'd2, HOLD = 3'd3, DONE = 3'd4;
 
-  wire [3:0] addr = ui_in[3:0];
-  wire sel = ui_in[4];
-  wire preset = ui_in[5];
-  wire sense = ui_in[6];
-  wire prog = ui_in[7];
-  wire [1:0] col = uio_in[1:0];
-  wire cfg = uio_in[2];
-  wire armed = uio_in[7:3] == ARM_KEY;
+  reg [7:0] ui_m, ui_s, uio_m, uio_s;
+  wire [3:0] addr = ui_s[3:0];
+  wire sel = ui_s[4];
+  wire preset = ui_s[5];
+  wire sense = ui_s[6];
+  wire prog = ui_s[7];
+  wire [3:0] tgt = uio_s[3:0];
+  wire cfg = uio_s[4];
 
   reg [15:0] bit_sel;
-  reg [2:0] col_prog_n;
+  reg [8:0] col_prog_n;
   reg preset_n;
   reg sense_r;
-  reg [2:0] rd;
-  reg [3:0] width;
-  reg [1:0] state;
-  reg [14:0] cnt;
+  reg [8:0] rd;
+  reg [7:0] mant;
+  reg [2:0] expo;
+  reg [3:0] reps;
+  reg [7:0] gap;
+  reg [7:0] arm;
+  reg [2:0] state;
+  reg [16:0] pre;
+  reg [7:0] cnt;
+  reg [3:0] left;
+  reg [3:0] tq;
+  reg [7:0] npulse;
   reg prog_q;
 
-  wire [2:0] efuse_out;
+  wire [8:0] efuse_out;
   wire [15:0] onehot = 16'd1 << addr;
+  wire armed = uio_s[7:5] == KEY && arm == ARM;
+  wire idle = state == IDLE;
 
-  // a pulse needs the key, a new prog edge, no read and no cfg, a valid bit,
-  // and the word select already driven for this word since the last clock
-  wire start = state == IDLE && prog && !prog_q && armed && sel && !preset && !sense && !cfg
-      && col != 2'd3 && bit_sel == onehot;
-  wire last = width == 4'd0 ? !prog : cnt == (15'd1 << (width - 4'd1)) - 15'd1;
+  // a sequence needs the key, a new prog edge, no read and no cfg, a valid
+  // bit, and the word select already driven for this word since the last clock
+  wire start = idle && prog && !prog_q && armed && sel && !preset && !sense && !cfg
+      && tgt < NBITS && bit_sel == onehot && mant != 8'd0;
+
+  wire [16:0] pmax = expo == 3'd0 ? 17'd0 : expo == 3'd1 ? 17'd9 : expo == 3'd2 ? 17'd99 :
+      expo == 3'd3 ? 17'd999 : expo == 3'd4 ? 17'd9999 : 17'd99999;
+  wire [7:0] len = state == GAP && gap != 8'd0 ? gap : mant;
+  wire tick = pre == pmax;
+  wire last = tick && cnt == len - 8'd1;
+  wire [8:0] fire = ~(9'd1 << tq);
 
   always @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
+      ui_m <= 8'd0;
+      ui_s <= 8'd0;
+      uio_m <= 8'd0;
+      uio_s <= 8'd0;
       bit_sel <= 16'd0;
-      col_prog_n <= 3'b111;
+      col_prog_n <= 9'h1ff;
       preset_n <= 1'b1;
       sense_r <= 1'b0;
-      rd <= 3'b000;
-      width <= 4'd7;
+      rd <= 9'd0;
+      mant <= 8'd1;
+      expo <= 3'd2;
+      reps <= 4'd0;
+      gap <= 8'd0;
+      arm <= 8'd0;
       state <= IDLE;
-      cnt <= 15'd0;
+      pre <= 17'd0;
+      cnt <= 8'd0;
+      left <= 4'd0;
+      tq <= 4'd0;
+      npulse <= 8'd0;
       prog_q <= 1'b0;
     end else begin
+      ui_m <= ui_in;
+      ui_s <= ui_m;
+      uio_m <= uio_in;
+      uio_s <= uio_m;
       prog_q <= prog;
-      preset_n <= ~(preset & ~prog & state == IDLE);
-      sense_r <= sense & ~prog & state == IDLE;
+      preset_n <= ~(preset & ~prog & ~cfg & idle);
+      sense_r <= sense & ~prog & ~cfg & idle;
       if (sense_r)
         rd <= efuse_out;
-      if (cfg && !prog && state == IDLE)
-        width <= addr;
+      if (cfg && idle)
+        case (tgt)
+          4'd0: mant <= ui_s;
+          4'd1: {reps, expo} <= {ui_s[7:4], ui_s[2:0] > 3'd5 ? 3'd5 : ui_s[2:0]};
+          4'd2: gap <= ui_s;
+          4'd3: arm <= ui_s;
+          default: ;
+        endcase
+      if (state == PULSE || state == GAP) begin
+        pre <= tick ? 17'd0 : pre + 17'd1;
+        if (tick)
+          cnt <= cnt + 8'd1;
+      end
       case (state)
         IDLE: begin
-          bit_sel <= sel ? onehot : 16'd0;
+          bit_sel <= sel && !cfg ? onehot : 16'd0;
+          col_prog_n <= 9'h1ff;
           if (start) begin
             state <= PULSE;
-            cnt <= 15'd0;
-            col_prog_n <= ~(3'b001 << col);
+            pre <= 17'd0;
+            cnt <= 8'd0;
+            left <= reps;
+            tq <= tgt;
+            col_prog_n <= ~(9'd1 << tgt);
+            npulse <= npulse + 8'd1;
           end
         end
         PULSE: begin
-          cnt <= cnt + 15'd1;
-          if (last || !armed) begin
+          if (!armed || cfg) begin
             state <= HOLD;
-            col_prog_n <= 3'b111;
+            col_prog_n <= 9'h1ff;
+          end else if (last) begin
+            col_prog_n <= 9'h1ff;
+            pre <= 17'd0;
+            cnt <= 8'd0;
+            state <= left == 4'd0 ? HOLD : GAP;
           end
         end
-        HOLD: state <= DONE;
+        GAP: begin
+          col_prog_n <= 9'h1ff;
+          if (!armed || cfg) begin
+            state <= HOLD;
+          end else if (last) begin
+            col_prog_n <= fire;
+            pre <= 17'd0;
+            cnt <= 8'd0;
+            left <= left - 4'd1;
+            npulse <= npulse + 8'd1;
+            state <= PULSE;
+          end
+        end
+        HOLD: begin
+          col_prog_n <= 9'h1ff;
+          state <= DONE;
+        end
         default: begin
-          bit_sel <= sel ? onehot : 16'd0;
+          col_prog_n <= 9'h1ff;
+          bit_sel <= sel && !cfg ? onehot : 16'd0;
           if (!prog)
             state <= IDLE;
         end
@@ -117,15 +202,68 @@ module tt_um_efuse_experiment (
     end
   end
 
-  efuse_array_16x3 u_efuse (
+  efuse_x1_16x1 u_x1 (
       .BIT_SEL(bit_sel),
-      .COL_PROG_N(col_prog_n),
+      .COL_PROG_N(col_prog_n[0]),
       .PRESET_N(preset_n),
       .SENSE(sense_r),
-      .OUT(efuse_out)
+      .OUT(efuse_out[0])
   );
 
-  assign uo_out = {state == PULSE, armed, cfg ? {2'b00, width} : {rd, efuse_out}};
+  efuse_x1p5_16x2 u_x1p5 (
+      .BIT_SEL(bit_sel),
+      .COL_PROG_N(col_prog_n[2:1]),
+      .PRESET_N(preset_n),
+      .SENSE(sense_r),
+      .OUT(efuse_out[2:1])
+  );
+
+  efuse_x2_16x2 u_x2 (
+      .BIT_SEL(bit_sel),
+      .COL_PROG_N(col_prog_n[4:3]),
+      .PRESET_N(preset_n),
+      .SENSE(sense_r),
+      .OUT(efuse_out[4:3])
+  );
+
+  efuse_x3_16x2 u_x3 (
+      .BIT_SEL(bit_sel),
+      .COL_PROG_N(col_prog_n[6:5]),
+      .PRESET_N(preset_n),
+      .SENSE(sense_r),
+      .OUT(efuse_out[6:5])
+  );
+
+  efuse_x5_16x2 u_x5 (
+      .BIT_SEL(bit_sel),
+      .COL_PROG_N(col_prog_n[8:7]),
+      .PRESET_N(preset_n),
+      .SENSE(sense_r),
+      .OUT(efuse_out[8:7])
+  );
+
+  wire pulsing = col_prog_n != 9'h1ff;
+  wire busy = !idle;
+  wire [7:0] status = {pulsing, busy, armed, uio_s[7:5] == KEY, arm == ARM, state};
+  reg [7:0] view;
+  always @(*) begin
+    case (tgt)
+      4'd0: view = mant;
+      4'd1: view = {reps, 1'b0, expo};
+      4'd2: view = gap;
+      4'd3: view = arm;
+      4'd8: view = rd[7:0];
+      4'd9: view = {7'd0, rd[8]};
+      4'd10: view = status;
+      4'd11: view = npulse;
+      4'd12: view = 8'hE2;
+      default: view = 8'd0;
+    endcase
+  end
+
+  wire raw_bit = tgt < NBITS ? efuse_out[tgt] : 1'b0;
+  wire rd_bit = tgt < NBITS ? rd[tgt] : 1'b0;
+  assign uo_out = cfg ? view : {pulsing, armed, 2'b00, state == DONE, busy, rd_bit, raw_bit};
   assign uio_out = 8'd0;
   assign uio_oe = 8'd0;
 
