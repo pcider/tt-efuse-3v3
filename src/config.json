@@ -12,8 +12,8 @@
       "instances": {
         "u_x5": {
           "location": [
-            5.04,
-            7.84
+            12.32,
+            19.6
           ],
           "orientation": "N"
         }
@@ -30,7 +30,7 @@
         "u_x1p5": {
           "location": [
             111.75,
-            101.5
+            113.68
           ],
           "orientation": "N"
         }
@@ -47,7 +47,7 @@
         "u_x3": {
           "location": [
             192.08,
-            7.84
+            19.6
           ],
           "orientation": "N"
         }
@@ -64,7 +64,7 @@
         "u_x2": {
           "location": [
             222.5,
-            101.5
+            113.68
           ],
           "orientation": "N"
         }
@@ -81,7 +81,7 @@
         "u_x1": {
           "location": [
             253.0,
-            195.0
+            207.76
           ],
           "orientation": "N"
         }
@@ -97,8 +97,8 @@
       "instances": {
         "u_vmon": {
           "location": [
-            320.32,
-            7.84
+            312.14,
+            19.6
           ],
           "orientation": "N"
         }
