@@ -1,19 +1,19 @@
 # SPDX-FileCopyrightText: © 2026 cider
 # SPDX-License-Identifier: Apache-2.0
 #
-# eFuse experiment test for the Tiny Tapeout demo board (RP2040 or RP2350 with
+# eFuse experiment tile 2 test for the Tiny Tapeout demo board (RP2040 or RP2350 with
 # tt-micropython-firmware). Copy it to the board and use it from the REPL:
 #
 #   mpremote rtc --set + cp test/demoboard/efuse_test.py : + repl
 #   >>> import efuse_test as ef
 #   >>> ef.start('chip01')      # select the project, 1 MHz clock, reset
-#   >>> ef.read_all()           # read both blocks, 80 bits
-#   >>> ef.program('A', 4)      # blow bit 4 of block A (3x) with a 64 us pulse, asks first
+#   >>> ef.read_all()           # read both blocks, 64 bits
+#   >>> ef.program('A', 4)      # blow bit 4 of block A (5x) with a 64 us pulse, asks first
 #   >>> ef.program('A', 4)      # still 0? try again, each attempt is logged
-#   >>> ef.program('B', 4, 9)   # bit 4 of block B (2x) with pulse code 9 (256 us)
+#   >>> ef.program('B', 4, 9)   # bit 4 of block B (1.5x) with pulse code 9 (256 us)
 #
-# Block A (3x select NMOS) has 48 bits, bit n is word n // 3, bit n % 3.
-# Block B (2x select NMOS) has 32 bits, bit n is word n // 2, bit n % 2.
+# Block A (5x select NMOS) and block B (1.5x select NMOS) have 32 bits each,
+# bit n is word n // 2, bit n % 2.
 # Every read_all block and every program attempt appends one row to
 # efuse_log.csv on the board and prints it.
 
@@ -21,12 +21,12 @@ import time
 from ttboard.demoboard import DemoBoard
 from ttboard.mode import RPMode
 
-PROJECT = 'tt_um_pcider_efuse_experiment'
+PROJECT = 'tt_um_pcider_efuse_experiment_b'
 LOG = 'efuse_log.csv'
 HEADER = 'timestamp,chip_id,action,block,select,bit,attempt,width_code,read_before,read_after'
 ARM_KEY = 0b1010
 NO_BIT = 3
-BLOCKS = {'A': (0, 3, '3x'), 'B': (1, 2, '2x')}
+BLOCKS = {'A': (0, 2, '5x'), 'B': (1, 2, '1.5x')}
 
 tt = None
 chip_id = ''
@@ -83,7 +83,7 @@ def need_start():
 
 def block(name):
     if name not in BLOCKS:
-        raise ValueError("block must be 'A' (3x, 48 bits) or 'B' (2x, 32 bits)")
+        raise ValueError("block must be 'A' (5x, 32 bits) or 'B' (1.5x, 32 bits)")
     return BLOCKS[name]
 
 

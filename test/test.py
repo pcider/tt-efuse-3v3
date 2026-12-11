@@ -10,7 +10,7 @@ from cocotb.triggers import ClockCycles, FallingEdge, Timer
 
 ARM_KEY = 0b1010
 DEFAULT_WIDTH = 7  # 2^6 = 64 cycles, 64 us at 1 MHz; the compiler docs ask for at least 50 us
-COLS = (3, 2)  # bits per word in block A and block B
+COLS = (2, 2)  # bits per word in block A (5x) and block B (1.5x)
 GL = os.environ.get('GATES') == 'yes'
 
 
@@ -179,8 +179,8 @@ async def test_program_and_read(dut):
             assert got == d, f'block {blk} word {a}: read {got}, wrote {d}'
         assert await read_block(dut, 1 - blk) == other, f'block {1 - blk} changed'
     # OTP: programming more bits only adds blown bits, never clears them
-    await program_word(dut, 0, 5, 0b111)
-    assert await read_word(dut, 5, 0) == 0b111
+    await program_word(dut, 0, 5, 0b11)
+    assert await read_word(dut, 5, 0) == 0b11
 
 
 @cocotb.test()
@@ -238,7 +238,8 @@ async def test_no_program_without_key_or_bit(dut):
         for blk in (0, 1):
             assert await program_bit(dut, blk, 3, 1, key=key) == 0
             assert (int(dut.uo_out.value) >> 6) & 1 == 0
-    # bit 3 is no bit in block A, bits 2 and 3 none in block B
+    # bits 2 and 3 are no bits in either block
+    assert await program_bit(dut, 0, 3, 2) == 0
     assert await program_bit(dut, 0, 3, 3) == 0
     assert await program_bit(dut, 1, 3, 2) == 0
     assert await program_bit(dut, 1, 3, 3) == 0
@@ -349,7 +350,7 @@ async def test_reset_state_is_safe(dut):
     await Timer(100, unit='ns')
     assert not pulsing(dut)
     u = dut.user_project
-    for m, n in ((u.u_efuse_a, 3), (u.u_efuse_b, 2)):
+    for m, n in ((u.u_efuse_a, 2), (u.u_efuse_b, 2)):
         assert int(m.BIT_SEL.value) == 0
         assert int(m.COL_PROG_N.value) == (1 << n) - 1
         assert int(m.PRESET_N.value) == 1

@@ -1,21 +1,22 @@
 ![](../../workflows/gds/badge.svg) ![](../../workflows/docs/badge.svg) ![](../../workflows/test/badge.svg)
 
-# eFuse OTP at 3.3 V, two select sizes (Tiny Tapeout GF180, 1x1)
+# eFuse OTP at 3.3 V, tile 2: 5x and 1.5x select (Tiny Tapeout GF180, 1x1)
 
-Two GF180MCU eFuse one-time-programmable arrays, 80 bits in total, made with
+Two GF180MCU eFuse one-time-programmable arrays, 64 bits in total, made with
 [gf180_efuse_compiler](https://github.com/egorxe/gf180_efuse_compiler) and resized so a
 fuse might be blown from the 3.3 V tile supply:
 
-- block A: 16 x 3 (48 bits) with a 3x select NMOS (91.5 um)
-- block B: 16 x 2 (32 bits) with a 2x select NMOS (61 um)
+- block A: 16 x 2 (32 bits) with a 5x select NMOS (152.5 um) and a 459 um programming PMOS
+- block B: 16 x 2 (32 bits) with a 1.5x select NMOS (45.75 um) and a 306 um programming PMOS
 
-Both have a 306 um programming PMOS. The pins drive the arrays through 2-flop
-synchronisers, with an arm key, block select and one bit per clock-counted programming pulse.
+Tile 1 (`tt_um_pcider_efuse_experiment`, branch `1x1-2x-3x`) holds the 3x and 2x sizes with
+the same pinout and logic. Two tiles keep a fault in one from hiding the other. The pins
+drive the arrays through 2-flop synchronisers, with an arm key, block select and one bit per
+clock-counted programming pulse.
 
-**Programming from 3.3 V is not verified on silicon.** In SPICE with the tile supply path,
-block A passes 11.7 mA and block B 10.7 mA, against 11.2 mA for the stock array at 4.5 V,
-which has blown fuses on silicon. This tile is the test, and comparing the two sizes is part
-of it.
+**Programming from 3.3 V is not verified on silicon.** In SPICE (macro alone, typical, 3.3 V)
+block A passes 11.9 mA and block B 9.2 mA, against 11.2 mA for the stock array at 4.5 V,
+which has blown fuses on silicon. This tile is the test.
 
 - Datasheet, pinout, read and programming sequences, simulation numbers: [docs/info.md](docs/info.md)
 - Demo board test script (MicroPython): [test/demoboard/efuse_test.py](test/demoboard/efuse_test.py)
@@ -30,14 +31,14 @@ are committed:
 
 | File | SHA-256 |
 |------|---------|
-| `gds/tt_um_pcider_efuse_experiment.gds` | `bd3ce79ddb8e3b38f838b6ded8a978c253a1b907f6bc2c0d458f3d6f630a644e` |
-| `lef/tt_um_pcider_efuse_experiment.lef` | `3cf5747f888535b231187d08db388064de6dac99670c8b7d8e295616ea95620d` |
-| `gl/tt_um_pcider_efuse_experiment.v` (powered netlist) | `ef9fff9e3eb4c52453f37972554773a87c77a149509496569790357f9a371621` |
+| `gds/tt_um_pcider_efuse_experiment_b.gds` | `4d8740ac234f9ce38a474b4ac5bb9c88408265da5b099342613c07494b37ab4c` |
+| `lef/tt_um_pcider_efuse_experiment_b.lef` | `0678af4c4324f86bfabe7e0a39ea9d75f801e5c639895ffdb453ebfa58865341` |
+| `gl/tt_um_pcider_efuse_experiment_b.v` (powered netlist) | `00a490a6c347331aba2277687ab2f516de86fe9c7297ce6d8672f30f422db5f6` |
 
 They come from one LibreLane 3.0.14 run (gf180mcuD, open_pdks `54435919`) of `src/` and
 `macros/` exactly as committed here. Sign-off of that run: routing DRC 0, Magic DRC 0,
 LVS 0 errors, antenna 0, no slew violations at the typical corner. Timing is far inside the
-1 MHz this tile runs at (the template's 50 MHz constraint misses by 2.2 ns at the slow
+1 MHz this tile runs at (the template's 50 MHz constraint misses by 3.3 ns at the slow
 corner only). A metal-only connectivity probe of the final GDS finds every VDD and VSS port
 of both macros on the tile's VPWR or VGND.
 
@@ -54,7 +55,7 @@ of both macros on the tile's VPWR or VGND.
 
   ```sh
   cd test
-  cp ../gl/tt_um_pcider_efuse_experiment.v gate_level_netlist.v
+  cp ../gl/tt_um_pcider_efuse_experiment_b.v gate_level_netlist.v
   make -B GATES=yes PDK_ROOT=<gf180mcu PDK root>
   ```
 
@@ -63,18 +64,18 @@ of both macros on the tile's VPWR or VGND.
   of phase with the pin writes: exactly the two requested fuses received one pulse each,
   of the requested length.
 
-The behavioural models of the macros used by the tests are `test/efuse_array_16x3_model.v`
-and `test/efuse_x2_16x2_model.v`.
+The behavioural models of the macros used by the tests are `test/efuse_x5_16x2_model.v`
+and `test/efuse_x1p5_16x2_model.v`.
 
 ## Layout of the repository
 
 | Path | What |
 |------|------|
 | `src/project.v` | tile logic (synchronisers, registers, arm key, block select, pulse timer) |
-| `src/efuse_array_16x3.v`, `src/efuse_x2_16x2.v` | black boxes for the macros |
+| `src/efuse_x5_16x2.v`, `src/efuse_x1p5_16x2.v` | black boxes for the macros |
 | `src/config.json`, `src/pdn_cfg.tcl` | LibreLane config and PDN script used for the layout |
-| `macros/efuse_array_16x3.{gds,lef,spice}` | block A, from the patched compiler |
-| `macros/efuse_x2_16x2.{gds,lef,spice}` | block B, from the patched compiler, cells prefixed `x2_` |
+| `macros/efuse_x5_16x2.{gds,lef,spice}` | block A, from the patched compiler, cells prefixed `x5_` |
+| `macros/efuse_x1p5_16x2.{gds,lef,spice}` | block B, from the patched compiler, cells prefixed `x1p5_` |
 | `macros/gf180_efuse_compiler-3v3.patch` | the compiler patch |
 | `gds/`, `lef/`, `gl/` | the submitted layout, LEF and powered netlist |
 | `test/` | cocotb tests and the demo board script |
@@ -83,10 +84,10 @@ and `test/efuse_x2_16x2_model.v`.
 
 The eFuse arrays are generated by [gf180_efuse_compiler](https://github.com/egorxe/gf180_efuse_compiler)
 by egorxe (Apache-2.0), commit `e77f729`, patched with `macros/gf180_efuse_compiler-3v3.patch`
-and run as `./efuse.py 16 3 --nmos-nf 3 --pmos-nf 8` (block A) and
-`./efuse.py 16 2 --nmos-w 30.5 --nmos-nf 2 --pmos-w 38.25 --pmos-nf 8` (block B, then its
-cells renamed with the prefix `x2_`). The patch makes the select NMOS and programming PMOS
-sizes options (`--nmos-w`, `--nmos-nf`, `--pmos-w`, `--pmos-nf`).
+and run as `./efuse.py 16 2 --nmos-w 30.5 --nmos-nf 5 --pmos-w 38.25 --pmos-nf 12` (block A)
+and `./efuse.py 16 2 --nmos-w 15.25 --nmos-nf 3 --pmos-w 38.25 --pmos-nf 8` (block B), then
+their cells renamed with the prefixes `x5_` and `x1p5_`. The patch makes the select NMOS and
+programming PMOS sizes options (`--nmos-w`, `--nmos-nf`, `--pmos-w`, `--pmos-nf`).
 
 Everything here is Apache-2.0, see [LICENSE](LICENSE).
 

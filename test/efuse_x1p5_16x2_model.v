@@ -10,7 +10,7 @@
             $finish; \
         end
 
-module efuse_x2_16x2 #(
+module efuse_x1p5_16x2 #(
     `ifdef EFUSE_MEMORY_INIT
     parameter INIT_FILE_NAME = "efuse_init.hex",
     `endif

@@ -16,7 +16,7 @@ To run the RTL simulation:
 make -B
 ```
 
-To run gatelevel simulation on the submitted netlist, copy `../gl/tt_um_pcider_efuse_experiment.v` to `gate_level_netlist.v` and set `PDK_ROOT` to a gf180mcu PDK.
+To run gatelevel simulation on the submitted netlist, copy `../gl/tt_um_pcider_efuse_experiment_b.v` to `gate_level_netlist.v` and set `PDK_ROOT` to a gf180mcu PDK.
 
 Then run:
 

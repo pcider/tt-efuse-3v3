@@ -10,12 +10,12 @@
             $finish; \
         end
 
-module efuse_array_16x3 #(
+module efuse_x5_16x2 #(
     `ifdef EFUSE_MEMORY_INIT
     parameter INIT_FILE_NAME = "efuse_init.hex",
     `endif
     parameter NWORDS = 16,
-    parameter WORD_WIDTH = 3
+    parameter WORD_WIDTH = 2
 ) (
     `ifdef USE_POWER_PINS
     input VDD,

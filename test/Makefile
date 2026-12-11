@@ -9,7 +9,7 @@ SRC_DIR = $(PWD)/../src
 PROJECT_SOURCES = project.v
 
 # behavioural model of the eFuse hard macro (both RTL and gate level)
-VERILOG_SOURCES += $(PWD)/efuse_array_16x3_model.v $(PWD)/efuse_x2_16x2_model.v
+VERILOG_SOURCES += $(PWD)/efuse_x5_16x2_model.v $(PWD)/efuse_x1p5_16x2_model.v
 
 ifneq ($(GATES),yes)
 
